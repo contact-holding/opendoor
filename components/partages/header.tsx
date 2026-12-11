@@ -23,7 +23,7 @@ export default function Header() {
     <header className="sticky top-0 z-50 border-b border-ligne bg-fond/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <Link href={"/" + locale} className="flex items-center">
-          <img src="/images/accueil/icone-opendoor.png" alt="Open Doors" className="h-12 w-auto" />
+          <img src="/images/accueil/icone-opendoor.png" alt="Open Doors" className="h-20 w-auto" />
         </Link>
 
         <nav className="hidden items-center gap-7 lg:flex">

@@ -93,7 +93,7 @@ export default function Footer() {
           <img
             src="/images/accueil/icone-opendoor.png"
             alt="Open Doors"
-            className="h-14 w-auto"
+            className="h-24 w-auto"
           />
           <p className="mt-3 text-sm text-fond/60">
             Trouvez votre logement idéal au Cameroun.
