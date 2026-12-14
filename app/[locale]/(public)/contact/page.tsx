@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Mail, Phone, MapPin, MessageCircle, CheckCircle2 } from "lucide-react";
 import Bouton from "@/components/ui/bouton";
+import CalqueParallaxe from "@/components/partages/calque-parallaxe";
 
 const sujetsSuggeres = [
   "Je cherche un logement",
@@ -24,8 +25,14 @@ export default function PageContact() {
 
   return (
     <div>
-      {/* HERO */}
-      <section className="relative overflow-hidden border-b border-ligne bg-encre">
+      {/* HERO avec effet parallaxe */}
+      <section className="relative isolate overflow-hidden border-b border-ligne bg-encre">
+        <CalqueParallaxe>
+          <div
+            className="h-full w-full bg-cover bg-center opacity-30"
+            style={{ backgroundImage: "url('/images/hero.PNG')" }}
+          />
+        </CalqueParallaxe>
         <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]" aria-hidden="true">
           <defs>
             <pattern id="plan-cadastral-contact" width="60" height="60" patternUnits="userSpaceOnUse">

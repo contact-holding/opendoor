@@ -12,13 +12,13 @@ export default function CarteMaisonAchat({ logement }: { logement: Logement }) {
   const [modalOuvert, setModalOuvert] = useState(false);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-ligne">
-      <Link href={"/logements/" + logement.id} className="relative block h-48 w-full overflow-hidden bg-sable">
+    <div className="reveal-on-scroll carte-interactive group flex h-full flex-col overflow-hidden rounded-3xl border border-ligne bg-fond shadow-[0_8px_30px_rgba(37,51,46,0.06)] transition-all duration-300">
+      <Link href={"/logements/" + logement.id} className="relative block h-52 w-full overflow-hidden bg-sable sm:h-56">
         <Image
           src={logement.photos?.[0]?.url ?? "/images/placeholders/logement-defaut.jpg"}
           alt={logement.titre}
           fill
-          className="object-cover"
+          className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
       </Link>
 
@@ -39,7 +39,7 @@ export default function CarteMaisonAchat({ logement }: { logement: Logement }) {
 
         <button
           onClick={() => setModalOuvert(true)}
-          className="mt-4 w-full rounded-full bg-argile px-4 py-2.5 text-sm font-medium text-fond hover:bg-argile-fonce"
+          className="mt-4 w-full rounded-full bg-argile px-4 py-3 text-sm font-semibold text-fond shadow-sm hover:-translate-y-0.5 hover:bg-argile-fonce hover:shadow-md"
         >
           Faire une offre d&apos;achat
         </button>

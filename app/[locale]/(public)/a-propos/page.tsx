@@ -7,6 +7,7 @@ import {
   Users,
   FileCheck2,
 } from "lucide-react";
+import CalqueParallaxe from "@/components/partages/calque-parallaxe";
 
 const statistiques = [
   { valeur: "3", label: "Villes couvertes" },
@@ -30,17 +31,19 @@ const piliers = [
 export default function PageAPropos() {
   return (
     <div>
-      {/* HERO avec vidéo en arrière-plan */}
-      <section className="relative overflow-hidden border-b border-ligne">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="absolute inset-0 h-full w-full object-cover"
-        >
-          <source src="/images/accueil/apropos.mp4" type="video/mp4" />
-        </video>
+      {/* HERO avec vidéo en arrière-plan et effet parallaxe */}
+      <section className="relative isolate overflow-hidden border-b border-ligne">
+        <CalqueParallaxe>
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="h-full w-full object-cover"
+          >
+            <source src="/images/accueil/apropos.mp4" type="video/mp4" />
+          </video>
+        </CalqueParallaxe>
 
         <div className="absolute inset-0 bg-encre/80" />
 

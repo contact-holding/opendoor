@@ -17,16 +17,38 @@ export default function Bouton({
   ...props
 }: ButonProps) {
   const styles = {
-    principal: "bg-argile text-fond hover:bg-argile-fonce",
-    secondaire: "bg-encre text-fond hover:bg-encre/90",
-    fantome: "bg-transparent text-encre border border-ligne hover:bg-sable",
+    principal: "bg-mousse text-fond shadow-[0_8px_18px_rgba(77,120,98,0.22)] hover:-translate-y-0.5 hover:shadow-lg",
+    secondaire: "bg-encre text-fond shadow-sm hover:-translate-y-0.5 hover:shadow-md",
+    fantome: "border border-ligne bg-transparent text-encre hover:border-argile hover:text-fond",
+  };
+
+  // Couleur de remplissage qui glisse de gauche à droite au survol
+  const remplissages = {
+    principal: "bg-argile-fonce",
+    secondaire: "bg-argile",
+    fantome: "bg-argile",
   };
 
   const classesFinales =
-    "inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed " +
+    "group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 " +
     styles[variante] +
     " " +
     className;
+
+  const contenu = (
+    <>
+      <span
+        aria-hidden="true"
+        className={
+          "pointer-events-none absolute inset-0 -translate-x-full transition-transform duration-300 ease-out group-hover:translate-x-0 " +
+          remplissages[variante]
+        }
+      />
+      <span className="relative z-10 inline-flex items-center justify-center gap-2">
+        {children}
+      </span>
+    </>
+  );
 
   if (href) {
     return (
@@ -36,14 +58,14 @@ export default function Bouton({
         target={nouvelOnglet ? "_blank" : undefined}
         rel={nouvelOnglet ? "noopener noreferrer" : undefined}
       >
-        {children}
+        {contenu}
       </Link>
     );
   }
 
   return (
     <button className={classesFinales} {...props}>
-      {children}
+      {contenu}
     </button>
   );
 }

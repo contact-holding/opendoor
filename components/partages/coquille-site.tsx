@@ -16,15 +16,14 @@ export default function CoquilleSite({ children }: { children: React.ReactNode }
     pathname.endsWith("/connexion") || pathname.endsWith("/inscription");
 
   if (estPageAuth) {
-    return <main>{children}</main>;
+    return <main className="min-h-screen">{children}</main>;
   }
 
   return (
     <>
       <Header />
-      <main>{children}</main>
+      <main className="min-h-[60vh]">{children}</main>
       <Footer />
     </>
   );
 }
-

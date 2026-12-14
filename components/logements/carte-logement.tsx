@@ -31,18 +31,18 @@ export default function CarteLogement({ logement }: { logement: Logement }) {
 
   return (
     <Link href={"/logements/" + logement.id} className="block h-full">
-      <Carte className="group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
-        <div className="relative h-48 w-full shrink-0 overflow-hidden bg-sable">
+      <Carte className="reveal-on-scroll carte-interactive group flex h-full flex-col overflow-hidden transition-all duration-300 hover:border-argile/30">
+        <div className="relative h-52 w-full shrink-0 overflow-hidden bg-sable sm:h-56">
           <Image
             src={logement.photos?.[0]?.url ?? "/images/placeholders/logement-defaut.jpg"}
             alt={logement.titre}
             fill
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
 
           <button
             onClick={gererFavori}
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-fond/80 backdrop-blur transition-colors hover:bg-fond"
+            className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-fond/90 shadow-md backdrop-blur transition-all hover:scale-105 hover:bg-fond"
             aria-label="Ajouter aux favoris"
           >
             <Heart className={"h-4 w-4 " + (favori ? "fill-argile text-argile" : "text-encre/60")} />
@@ -55,7 +55,7 @@ export default function CarteLogement({ logement }: { logement: Logement }) {
           )}
         </div>
 
-        <div className="flex flex-1 flex-col p-4">
+        <div className="flex flex-1 flex-col p-5">
           <p className="text-xs uppercase tracking-wide text-encre/50">
             {logement.quartier}, {logement.ville}
           </p>

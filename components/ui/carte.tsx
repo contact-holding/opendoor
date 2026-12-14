@@ -9,7 +9,7 @@ export default function Carte({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-ligne bg-fond shadow-sm ${className}`}
+      className={`rounded-3xl border border-ligne/90 bg-fond shadow-[0_8px_30px_rgba(37,51,46,0.06)] ${className}`}
     >
       {children}
     </div>

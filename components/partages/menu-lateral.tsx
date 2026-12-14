@@ -48,9 +48,8 @@ export default function MenuLateral({ espace }: { espace: "locataire" | "proprie
             <Link
               key={lien.href}
               href={lien.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                actif ? "bg-argile text-fond" : "text-encre/70 hover:bg-sable"
-              }`}
+              className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${actif ? "bg-argile text-fond shadow-sm" : "text-encre/70 hover:translate-x-0.5 hover:bg-sable"
+                }`}
             >
               <Icone className="h-4 w-4" />
               {lien.label}

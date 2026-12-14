@@ -43,9 +43,9 @@ export default function Footer() {
   const base = "/" + locale;
 
   return (
-    <footer className="bg-encre text-fond">
+    <footer className="bg-[#202D28] text-fond">
       <div className="border-b border-fond/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-9 sm:px-6 lg:px-8">
           <div>
             <p className="font-display text-lg">Restez informé</p>
             <p className="mt-1 text-sm text-fond/60">
@@ -58,8 +58,12 @@ export default function Footer() {
               placeholder="votre@email.com"
               className="flex-1 rounded-full bg-fond/10 px-4 py-2.5 text-sm text-fond outline-none placeholder:text-fond/40"
             />
-            <button className="whitespace-nowrap rounded-full bg-fond px-5 py-2.5 text-sm font-medium text-encre">
-              S&apos;abonner
+            <button className="group relative overflow-hidden whitespace-nowrap rounded-full bg-fond px-5 py-2.5 text-sm font-medium text-encre transition-colors duration-300 hover:text-fond">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full bg-argile transition-transform duration-300 ease-out group-hover:translate-x-0"
+              />
+              <span className="relative z-10">S&apos;abonner</span>
             </button>
           </form>
         </div>
@@ -88,7 +92,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 md:grid-cols-4">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
           <img
             src="/images/accueil/icone-opendoor.png"

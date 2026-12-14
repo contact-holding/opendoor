@@ -39,7 +39,7 @@ export default function BadgeStatut({ statut }: { statut: string }) {
 
   return (
     <span
-      className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${stylesParTone[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide ring-1 ring-inset ring-current/10 ${stylesParTone[tone]}`}
     >
       {libelle}
     </span>

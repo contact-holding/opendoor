@@ -14,12 +14,12 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, options, className = "", ...props }, ref) => {
     return (
       <div className="w-full">
-        <label className="mb-1.5 block text-sm font-medium text-encre">
+        <label className="mb-2 block text-sm font-semibold text-encre">
           {label}
         </label>
         <select
           ref={ref}
-          className={`w-full rounded-lg border border-ligne bg-fond px-4 py-2.5 text-sm outline-none focus:border-argile ${className}`}
+          className={`w-full rounded-xl border border-ligne bg-fond px-4 py-3 text-sm outline-none transition-all focus:border-argile focus:ring-4 focus:ring-argile/10 ${className}`}
           {...props}
         >
           {options.map((option) => (

@@ -8,8 +8,8 @@ export default function LogementsEnVedette() {
   const vedettes = logementsVedette();
 
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16">
-      <div className="mb-8">
+    <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <div className="mb-9 animate-entree">
         <p className="flex items-center gap-1.5 font-donnees text-xs uppercase tracking-[0.2em] text-argile">
           <Sparkles className="h-3.5 w-3.5" /> Sélection premium
         </p>
@@ -19,19 +19,19 @@ export default function LogementsEnVedette() {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {vedettes.map((logement) => (
           <Link
             key={logement.id}
             href={"/logements/" + logement.id}
-            className="group overflow-hidden rounded-2xl border-2 border-argile/20 bg-fond transition-all hover:border-argile hover:shadow-xl"
+            className="reveal-on-scroll carte-interactive group overflow-hidden rounded-3xl border border-ligne bg-fond shadow-[0_8px_30px_rgba(37,51,46,0.06)] transition-all duration-300 hover:border-argile/50"
           >
-            <div className="relative h-56 w-full overflow-hidden">
+            <div className="relative h-60 w-full overflow-hidden sm:h-64">
               <Image
                 src={logement.photos?.[0]?.url ?? "/images/placeholders/logement-defaut.jpg"}
                 alt={logement.titre}
                 fill
-                className="object-cover transition-transform duration-500 group-hover:scale-110"
+                className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-encre/70 via-transparent to-transparent" />
               <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-argile px-3 py-1 text-xs font-semibold text-fond">
