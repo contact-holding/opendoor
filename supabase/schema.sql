@@ -237,6 +237,53 @@ create table public.notifications (
 
 
 
+-- ============================================
+-- PERMISSIONS & SÉCURITÉ RLS (ROW LEVEL SECURITY)
+-- ============================================
+
+-- Droits d'accès SQL de base (indispensables avec RLS activé)
+grant usage on schema public to anon, authenticated;
+
+grant select on
+  public.logements,
+  public.photos_logements,
+  public.equipements_logements,
+  public.avis,
+  public.points_interet
+to anon, authenticated;
+
+grant select, insert, update, delete on
+  public.profils,
+  public.logements,
+  public.photos_logements,
+  public.equipements_logements,
+  public.contrats,
+  public.etats_des_lieux,
+  public.historique_loyers,
+  public.incidents,
+  public.litiges,
+  public.messages,
+  public.favoris,
+  public.notifications,
+  public.avis
+to authenticated;
+
+-- Fonction utilitaire sécurisée pour vérifier le rôle admin sans récursion infinie sur profils
+create or replace function public.est_admin()
+returns boolean
+language sql
+stable
+security definer set search_path = public
+as $$
+  select exists (
+    select 1 from public.profils
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+revoke all on function public.est_admin() from public;
+grant execute on function public.est_admin() to authenticated;
+
 -- Active la sécurité sur toutes les tables
 alter table public.profils enable row level security;
 alter table public.logements enable row level security;
@@ -255,41 +302,108 @@ alter table public.notifications enable row level security;
 create policy "logements_lecture_publique" on public.logements
   for select using (true);
 
--- LOGEMENTS : un propriétaire ne modifie que ses propres biens
+-- LOGEMENTS : un propriétaire ne modifie que ses propres biens (ou admin)
 create policy "logements_modification_proprietaire" on public.logements
-  for all using (auth.uid() = proprietaire_id);
+  for all to authenticated
+  using (auth.uid() = proprietaire_id or public.est_admin())
+  with check (auth.uid() = proprietaire_id or public.est_admin());
 
--- PHOTOS / EQUIPEMENTS : lecture publique
+-- PHOTOS / EQUIPEMENTS : lecture publique + gestion par propriétaire du bien
 create policy "photos_lecture_publique" on public.photos_logements
   for select using (true);
+
+create policy "photos_gestion_proprietaire" on public.photos_logements
+  for all to authenticated
+  using (
+    public.est_admin() or exists (
+      select 1 from public.logements where id = logement_id and proprietaire_id = auth.uid()
+    )
+  );
 
 create policy "equipements_lecture_publique" on public.equipements_logements
   for select using (true);
 
--- PROFILS : chacun voit et modifie uniquement son propre profil
+create policy "equipements_gestion_proprietaire" on public.equipements_logements
+  for all to authenticated
+  using (
+    public.est_admin() or exists (
+      select 1 from public.logements where id = logement_id and proprietaire_id = auth.uid()
+    )
+  );
+
+-- PROFILS : chacun voit et modifie uniquement son propre profil (et l'admin peut consulter tous les profils)
 create policy "profils_lecture_personnelle" on public.profils
-  for select using (auth.uid() = id);
+  for select to authenticated
+  using (auth.uid() = id or public.est_admin());
+
+create policy "profils_insertion_personnelle" on public.profils
+  for insert to authenticated
+  with check (auth.uid() = id);
 
 create policy "profils_modification_personnelle" on public.profils
-  for update using (auth.uid() = id);
+  for update to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
 
--- CONTRATS : visibles uniquement par le locataire ou le propriétaire concerné
+-- CONTRATS : visibles uniquement par le locataire, le propriétaire concerné ou l'admin
 create policy "contrats_acces_concernes" on public.contrats
-  for all using (auth.uid() = locataire_id or auth.uid() = proprietaire_id);
+  for all to authenticated
+  using (auth.uid() = locataire_id or auth.uid() = proprietaire_id or public.est_admin());
 
--- INCIDENTS : visibles par le locataire qui l'a créé
+-- ETATS DES LIEUX & HISTORIQUE DES LOYERS : accessibles aux parties du contrat ou à l'admin
+create policy "etats_lieux_acces_concernes" on public.etats_des_lieux
+  for all to authenticated
+  using (
+    public.est_admin() or exists (
+      select 1 from public.contrats
+      where id = contrat_id and (locataire_id = auth.uid() or proprietaire_id = auth.uid())
+    )
+  );
+
+create policy "historique_loyers_acces_concernes" on public.historique_loyers
+  for all to authenticated
+  using (
+    public.est_admin() or exists (
+      select 1 from public.contrats
+      where id = contrat_id and (locataire_id = auth.uid() or proprietaire_id = auth.uid())
+    )
+  );
+
+-- INCIDENTS : visibles par le locataire, le propriétaire du logement concerné ou l'admin
 create policy "incidents_acces_locataire" on public.incidents
-  for all using (auth.uid() = locataire_id);
+  for all to authenticated
+  using (
+    auth.uid() = locataire_id
+    or public.est_admin()
+    or exists (
+      select 1 from public.logements where id = logement_id and proprietaire_id = auth.uid()
+    )
+  );
+
+-- LITIGES : accessibles aux parties du contrat ou à l'admin
+create policy "litiges_acces_concernes" on public.litiges
+  for all to authenticated
+  using (
+    public.est_admin() or exists (
+      select 1 from public.contrats
+      where id = contrat_id and (locataire_id = auth.uid() or proprietaire_id = auth.uid())
+    )
+  );
 
 -- FAVORIS / NOTIFICATIONS / MESSAGES : chacun voit uniquement les siens
 create policy "favoris_acces_personnel" on public.favoris
-  for all using (auth.uid() = utilisateur_id);
+  for all to authenticated
+  using (auth.uid() = utilisateur_id)
+  with check (auth.uid() = utilisateur_id);
 
 create policy "notifications_acces_personnel" on public.notifications
-  for all using (auth.uid() = utilisateur_id);
+  for all to authenticated
+  using (auth.uid() = utilisateur_id)
+  with check (auth.uid() = utilisateur_id);
 
 create policy "messages_acces_concernes" on public.messages
-  for all using (auth.uid() = expediteur_id or auth.uid() = destinataire_id);
+  for all to authenticated
+  using (auth.uid() = expediteur_id or auth.uid() = destinataire_id);
 
 
 

@@ -15,13 +15,24 @@ export default function ObservateurScroll() {
   const [monte, setMonte] = useState(false);
   const [enBasDePage, setEnBasDePage] = useState(false);
 
+  const estPageSansFlou =
+    /^\/(fr|en)\/(admin|proprietaire|locataire)(\/|$)/.test(pathname) ||
+    pathname.endsWith("/connexion") ||
+    pathname.endsWith("/inscription") ||
+    pathname.endsWith("/finaliser-inscription") ||
+    pathname.endsWith("/mot-de-passe-oublie") ||
+    pathname.endsWith("/reinitialiser-mot-de-passe");
+
   useEffect(() => {
     setMonte(true);
   }, []);
 
-  // Révélation progressive granulaire (titres, cartes, grilles, formulaires)
+  // Révélation progressive granulaire (uniquement sur les pages publiques, jamais sur les formulaires)
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      estPageSansFlou ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       return;
     }
 
@@ -29,7 +40,7 @@ export default function ObservateurScroll() {
     if (!conteneur) return;
 
     const selecteur =
-      "main h2, main h3, main article, main form, main .grid > div, [data-scroll-reveal]";
+      "main h2, main h3, main article, main .grid > div, [data-scroll-reveal]";
 
     const observerElements = (
       liste: HTMLElement[],
@@ -90,10 +101,12 @@ export default function ObservateurScroll() {
       observateur.disconnect();
       mutation.disconnect();
     };
-  }, [pathname]);
+  }, [pathname, estPageSansFlou]);
 
   // Masque doucement le voile tout en bas de la page pour ne pas flouter le pied du footer
   useEffect(() => {
+    if (estPageSansFlou) return;
+
     const verifierPosition = () => {
       const doc = document.documentElement;
       const aUnScroll = doc.scrollHeight > window.innerHeight + 80;
@@ -108,9 +121,9 @@ export default function ObservateurScroll() {
       window.removeEventListener("scroll", verifierPosition);
       window.removeEventListener("resize", verifierPosition);
     };
-  }, [pathname]);
+  }, [pathname, estPageSansFlou]);
 
-  if (!monte) return null;
+  if (!monte || estPageSansFlou) return null;
 
   // Voile progressif subtil rendu dans document.body (discret, élégant et professionnel)
   return createPortal(

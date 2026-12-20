@@ -3,15 +3,17 @@
 import { usePathname } from "next/navigation";
 import Header from "@/components/partages/header";
 import Footer from "@/components/partages/footer";
+import BulleWhatsapp from "@/components/partages/bulle-whatsapp";
 
 /**
  * Enveloppe principale du site :
- * affiche le Header et le Footer partout, sauf sur les pages de connexion et d'inscription.
+ * - Pages d'authentification : contenu centré sans Header ni Footer
+ * - Espaces privés (locataire, propriétaire, admin) : uniquement leur propre layout avec MenuLateral
+ * - Pages publiques : Header + contenu + Footer + bulle WhatsApp
  */
 export default function CoquilleSite({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
 
-  // On vérifie si l'utilisateur se trouve sur une page d'authentification
   const estPageAuth =
     pathname.endsWith("/connexion") ||
     pathname.endsWith("/inscription") ||
@@ -23,11 +25,20 @@ export default function CoquilleSite({ children }: { children: React.ReactNode }
     return <main className="min-h-screen">{children}</main>;
   }
 
+  const estEspacePrive = /^\/(fr|en)\/(admin|proprietaire|locataire)(\/|$)/.test(
+    pathname
+  );
+
+  if (estEspacePrive) {
+    return <>{children}</>;
+  }
+
   return (
     <>
       <Header />
       <main className="min-h-[60vh]">{children}</main>
       <Footer />
+      <BulleWhatsapp />
     </>
   );
 }

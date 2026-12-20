@@ -10,10 +10,11 @@ import {
   LayoutDashboard,
   LogOut,
   ChevronDown,
+  UserCog,
 } from "lucide-react";
 import { useUtilisateur } from "@/hooks/use-utilisateur";
 import { creerClientNavigateur } from "@/lib/supabase/client";
-import { cheminTableauDeBord, libelleRole } from "@/lib/utils";
+import { cheminTableauDeBord, cheminProfil, libelleRole } from "@/lib/utils";
 
 export default function MenuUtilisateur() {
   const [ouvert, setOuvert] = useState(false);
@@ -107,13 +108,22 @@ export default function MenuUtilisateur() {
             )}
 
             {estConnecte && profil && (
-              <Link
-                href={cheminTableauDeBord(profil.role, langue)}
-                onClick={() => setOuvert(false)}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-encre transition-colors hover:bg-sable"
-              >
-                <LayoutDashboard className="h-4 w-4 text-argile" /> Tableau de bord
-              </Link>
+              <>
+                <Link
+                  href={cheminTableauDeBord(profil.role, langue)}
+                  onClick={() => setOuvert(false)}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-encre transition-colors hover:bg-sable"
+                >
+                  <LayoutDashboard className="h-4 w-4 text-argile" /> Tableau de bord
+                </Link>
+                <Link
+                  href={cheminProfil(profil.role, langue)}
+                  onClick={() => setOuvert(false)}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-encre transition-colors hover:bg-sable"
+                >
+                  <UserCog className="h-4 w-4 text-argile" /> Mon profil
+                </Link>
+              </>
             )}
 
             <Link

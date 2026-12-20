@@ -24,6 +24,15 @@ export function cheminTableauDeBord(role: string | undefined, locale = "fr"): st
 }
 
 /**
+ * Retourne l'URL de la page de profil correspondant au rôle de l'utilisateur.
+ */
+export function cheminProfil(role: string | undefined, locale = "fr"): string {
+  if (role === "proprietaire") return `/${locale}/proprietaire/profil`;
+  if (role === "admin") return `/${locale}/admin/profil`;
+  return `/${locale}/locataire/profil`;
+}
+
+/**
  * Libellé lisible en français pour un rôle technique.
  */
 export function libelleRole(role: string | undefined): string {
