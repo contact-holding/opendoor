@@ -2,13 +2,24 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Outfit, Playfair_Display } from "next/font/google";
+import { Sparkles, SearchX, MapPin } from "lucide-react";
 import CarteLogement from "@/components/logements/carte-logement";
 import CarteInteractiveWrapper from "@/components/logements/carte-interactive-wrapper";
 import FiltreRecherche from "@/components/logements/filtre-recherche";
 import BasculeVue from "@/components/logements/bascule-vue";
 import { logementsDemo } from "@/lib/donnees-demo";
 import type { TypeLogement } from "@/types";
-import ModalPromoRecherche from "@/components/logements/modal-promo-recherche";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
 
 export default function PageRecherche() {
   const searchParams = useSearchParams();
@@ -47,55 +58,97 @@ export default function PageRecherche() {
     );
   });
 
+  function reinitialiserTout() {
+    setTypeSelectionne(null);
+    setPrixMin("");
+    setPrixMax("");
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className={outfit.className + " min-h-screen bg-gradient-to-b from-sable/45 via-fond to-fond"}>
+      {/* En-tête éditorial animé */}
+      <div className="border-b border-ligne/70 bg-gradient-to-r from-sable/60 via-fond to-sable/40">
+        <div className="mx-auto max-w-6xl px-6 py-10 sm:py-12">
+          <div className="animate-entree flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-argile/20 bg-fond/90 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-argile shadow-sm">
+                <Sparkles className="h-3.5 w-3.5" />
+                Catalogue vérifié · {resultats.length}{" "}
+                {resultats.length > 1 ? "biens disponibles" : "bien disponible"}
+              </div>
 
-      {/* ✅ AJOUTE LE MODAL ICI */}
-      <ModalPromoRecherche />
+              <h1
+                className={
+                  playfair.className +
+                  " mt-3 text-3xl font-semibold tracking-tight text-encre sm:text-4xl"
+                }
+              >
+                {searchParams.get("ville") ? (
+                  <span className="inline-flex items-center gap-2">
+                    <MapPin className="h-7 w-7 text-argile" />
+                    Logements à {searchParams.get("ville")}
+                  </span>
+                ) : (
+                  "Logements à Douala, Kribi et Edéa"
+                )}
+              </h1>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl">
-            {searchParams.get("ville")
-              ? "Logements à " + searchParams.get("ville")
-              : "Logements à Douala, Kribi et Edéa"}
-          </h1>
+              <p className="mt-2 max-w-xl text-sm text-encre/65 sm:text-base">
+                Explorez nos biens sélectionnés et accompagnés par nos agents immobiliers, en vue liste ou directement sur la carte.
+              </p>
+            </div>
 
-          <p className="mt-1 text-sm text-encre/60">
-            {resultats.length} bien(s) disponible(s)
-          </p>
+            <BasculeVue vue={vue} onChangerVue={setVue} />
+          </div>
+
+          <div className="mt-7">
+            <FiltreRecherche
+              typeSelectionne={typeSelectionne}
+              onChangerType={setTypeSelectionne}
+              prixMin={prixMin}
+              prixMax={prixMax}
+              onChangerPrixMin={setPrixMin}
+              onChangerPrixMax={setPrixMax}
+            />
+          </div>
         </div>
-
-        <BasculeVue vue={vue} onChangerVue={setVue} />
       </div>
 
-      <div className="mt-6">
-        <FiltreRecherche
-          typeSelectionne={typeSelectionne}
-          onChangerType={setTypeSelectionne}
-          prixMin={prixMin}
-          prixMax={prixMax}
-          onChangerPrixMin={setPrixMin}
-          onChangerPrixMax={setPrixMax}
-        />
-      </div>
-
-      <div className="mt-6">
+      {/* Résultats */}
+      <div className="mx-auto max-w-6xl px-6 py-8 sm:py-10">
         {resultats.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-ligne p-8 text-center text-sm text-encre/60">
-            Aucun logement ne correspond à ces critères.
-          </p>
+          <div className="animate-entree flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#D8C7F0] bg-sable/30 px-6 py-16 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sable text-argile">
+              <SearchX className="h-7 w-7" />
+            </div>
+            <p className="mt-4 text-base font-semibold text-encre">
+              Aucun logement ne correspond à ces critères.
+            </p>
+            <p className="mt-1 text-sm text-encre/60">
+              Essayez d&apos;élargir votre budget ou de changer de type de bien.
+            </p>
+            <button
+              type="button"
+              onClick={reinitialiserTout}
+              className="mt-5 rounded-full bg-argile px-6 py-2.5 text-sm font-semibold text-fond shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-argile-fonce hover:shadow-md active:scale-95"
+            >
+              Réinitialiser les filtres
+            </button>
+          </div>
         ) : vue === "liste" ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {resultats.map((logement) => (
-              <CarteLogement
+            {resultats.map((logement, index) => (
+              <div
                 key={logement.id}
-                logement={logement}
-              />
+                className="animate-entree"
+                style={{ animationDelay: `${Math.min(index * 55, 330)}ms` }}
+              >
+                <CarteLogement logement={logement} />
+              </div>
             ))}
           </div>
         ) : (
-          <div className="h-[600px]">
+          <div className="animate-entree h-[600px] overflow-hidden rounded-3xl border border-[#E5D9F5] shadow-[0_20px_50px_rgba(97,24,165,0.1)]">
             <CarteInteractiveWrapper logements={resultats} />
           </div>
         )}

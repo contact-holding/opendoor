@@ -13,7 +13,11 @@ export default function CoquilleSite({ children }: { children: React.ReactNode }
 
   // On vérifie si l'utilisateur se trouve sur une page d'authentification
   const estPageAuth =
-    pathname.endsWith("/connexion") || pathname.endsWith("/inscription");
+    pathname.endsWith("/connexion") ||
+    pathname.endsWith("/inscription") ||
+    pathname.endsWith("/finaliser-inscription") ||
+    pathname.endsWith("/mot-de-passe-oublie") ||
+    pathname.endsWith("/reinitialiser-mot-de-passe");
 
   if (estPageAuth) {
     return <main className="min-h-screen">{children}</main>;

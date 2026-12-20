@@ -13,27 +13,72 @@ create table public.profils (
   updated_at timestamptz not null default now()
 );
 
--- déclencheur : crée automatiquement un profil à chaque inscription
-create function public.gerer_nouvel_utilisateur()
+-- déclencheur : crée automatiquement un profil léger et sécurisé à chaque inscription
+-- (l'extraction des champs Google OAuth est déportée côté backend Next.js pour ne pas charger la BD)
+create or replace function public.gerer_nouvel_utilisateur()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  role_demande text;
+  role_valide text;
+begin
+  role_demande := new.raw_user_meta_data->>'role';
+
+  -- Sécurité : à l'inscription publique, seuls 'locataire' et 'proprietaire' sont autorisés.
+  -- Un utilisateur ne peut jamais s'auto-attribuer le rôle 'admin'.
+  if role_demande in ('locataire', 'proprietaire') then
+    role_valide := role_demande;
+  else
+    role_valide := 'locataire';
+  end if;
+
+  insert into public.profils (id, role, nom, prenom, telephone, avatar_url)
+  values (
+    new.id,
+    role_valide,
+    coalesce(nullif(trim(new.raw_user_meta_data->>'nom'), ''), ''),
+    coalesce(nullif(trim(new.raw_user_meta_data->>'prenom'), ''), ''),
+    nullif(trim(new.raw_user_meta_data->>'telephone'), ''),
+    nullif(trim(new.raw_user_meta_data->>'avatar_url'), '')
+  )
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists declencheur_nouvel_utilisateur on auth.users;
+create trigger declencheur_nouvel_utilisateur
+  after insert on auth.users
+  for each row execute procedure public.gerer_nouvel_utilisateur();
+
+-- Sécurité : empêche l'escalade vers 'admin' et tout changement de rôle après l'inscription initiale
+create or replace function public.proteger_role_profil()
 returns trigger
 language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profils (id, role, nom, prenom)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data->>'role', 'locataire'),
-    coalesce(new.raw_user_meta_data->>'nom', ''),
-    coalesce(new.raw_user_meta_data->>'prenom', '')
-  );
+  if new.role is distinct from old.role
+     and coalesce(current_setting('role', true), '') = 'authenticated' then
+    -- Le rôle 'admin' est strictement interdit côté client, et le choix locataire/proprietaire
+    -- n'est ajustable que dans les 5 premières minutes suivant la création (retour Google OAuth)
+    if new.role not in ('locataire', 'proprietaire')
+       or old.role = 'admin'
+       or (now() - old.created_at) > interval '5 minutes' then
+      raise exception 'Modification du rôle non autorisée';
+    end if;
+  end if;
   return new;
 end;
 $$;
 
-create trigger declencheur_nouvel_utilisateur
-  after insert on auth.users
-  for each row execute procedure public.gerer_nouvel_utilisateur();
+drop trigger if exists declencheur_proteger_role_profil on public.profils;
+create trigger declencheur_proteger_role_profil
+  before update on public.profils
+  for each row execute procedure public.proteger_role_profil();
 
 
 -- ============================================
