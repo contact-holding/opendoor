@@ -1,8 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { cheminTableauDeBord } from "@/lib/utils";
 
 const languesSupportees = ["fr", "en"];
 const langueParDefaut = "fr";
+
+const reglesParEspace: { prefixe: string; rolesAutorises: string[] }[] = [
+  { prefixe: "/locataire", rolesAutorises: ["locataire"] },
+  { prefixe: "/proprietaire", rolesAutorises: ["proprietaire"] },
+  { prefixe: "/admin", rolesAutorises: ["admin"] },
+];
+
+function redirigerAvecCookies(urlCible: URL, reponseSource: NextResponse) {
+  const redirection = NextResponse.redirect(urlCible);
+  reponseSource.cookies.getAll().forEach((cookie) => {
+    redirection.cookies.set(cookie.name, cookie.value);
+  });
+  return redirection;
+}
 
 export async function middleware(requete: NextRequest) {
   const chemin = requete.nextUrl.pathname;
@@ -19,7 +34,10 @@ export async function middleware(requete: NextRequest) {
     return NextResponse.redirect(nouvelleUrl);
   }
 
-  let reponse = NextResponse.next();
+  const langueActive = chemin.split("/")[1] || langueParDefaut;
+  const cheminSansLangue = "/" + chemin.split("/").slice(2).join("/");
+
+  let reponse = NextResponse.next({ request: requete });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,7 +48,9 @@ export async function middleware(requete: NextRequest) {
           return requete.cookies.getAll();
         },
         setAll(cookiesAEnregistrer) {
-          cookiesAEnregistrer.forEach(({ name, value }) => requete.cookies.set(name, value));
+          cookiesAEnregistrer.forEach(({ name, value }) =>
+            requete.cookies.set(name, value)
+          );
           reponse = NextResponse.next({ request: requete });
           cookiesAEnregistrer.forEach(({ name, value, options }) =>
             reponse.cookies.set(name, value, options)
@@ -44,13 +64,46 @@ export async function middleware(requete: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const espacesProteges = ["/locataire", "/proprietaire", "/admin"];
-  const cheminSansLangue = "/" + chemin.split("/").slice(2).join("/");
-  const estEspaceProtege = espacesProteges.some((espace) => cheminSansLangue.startsWith(espace));
+  const regleEspace = reglesParEspace.find((regle) =>
+    cheminSansLangue.startsWith(regle.prefixe)
+  );
 
-  if (estEspaceProtege && !user) {
-    const urlConnexion = new URL("/" + langueParDefaut + "/connexion", requete.url);
-    return NextResponse.redirect(urlConnexion);
+  // 1. Espace privé sans connexion -> redirection vers la page de connexion
+  if (regleEspace && !user) {
+    const urlConnexion = new URL(`/${langueActive}/connexion`, requete.url);
+    return redirigerAvecCookies(urlConnexion, reponse);
+  }
+
+  // 2. Utilisateur connecté : contrôle du rôle pour les espaces privés et pages connexion/inscription
+  const estPageConnexionOuInscription =
+    cheminSansLangue === "/connexion" || cheminSansLangue === "/inscription";
+
+  if (user && (regleEspace || estPageConnexionOuInscription)) {
+    const { data: profil } = await supabase
+      .from("profils")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    const roleUtilisateur = profil?.role ?? "locataire";
+
+    // Si l'utilisateur est déjà connecté et va sur /connexion ou /inscription -> vers son tableau de bord
+    if (estPageConnexionOuInscription) {
+      const urlEspace = new URL(
+        cheminTableauDeBord(roleUtilisateur, langueActive),
+        requete.url
+      );
+      return redirigerAvecCookies(urlEspace, reponse);
+    }
+
+    // Si l'utilisateur tente d'accéder à un espace réservé à un autre rôle -> redirection vers le sien
+    if (regleEspace && !regleEspace.rolesAutorises.includes(roleUtilisateur)) {
+      const urlEspaceAutorise = new URL(
+        cheminTableauDeBord(roleUtilisateur, langueActive),
+        requete.url
+      );
+      return redirigerAvecCookies(urlEspaceAutorise, reponse);
+    }
   }
 
   return reponse;

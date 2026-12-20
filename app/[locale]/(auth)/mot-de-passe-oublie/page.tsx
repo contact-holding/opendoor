@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Playfair_Display } from "next/font/google";
 import { Mail, MailCheck, ArrowLeft } from "lucide-react";
@@ -15,12 +15,18 @@ const playfair = Playfair_Display({
 
 export default function PageMotDePasseOublie() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const locale = params?.locale === "en" ? "en" : "fr";
+
+  const erreurUrl =
+    searchParams.get("erreur") === "lien_invalide"
+      ? "Le lien de réinitialisation est invalide ou a expiré. Veuillez demander un nouveau lien."
+      : null;
 
   const [email, setEmail] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [envoye, setEnvoye] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<string | null>(erreurUrl);
 
   async function gererEnvoi(e: React.FormEvent) {
     e.preventDefault();
@@ -29,8 +35,9 @@ export default function PageMotDePasseOublie() {
 
     try {
       const supabase = creerClientNavigateur();
+      // Redirection directe vers la page client de réinitialisation (compatible PKCE, OTP et hash)
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/api/auth/callback?locale=${locale}&next=/${locale}/reinitialiser-mot-de-passe`,
+        redirectTo: `${window.location.origin}/${locale}/reinitialiser-mot-de-passe`,
       });
 
       setEnCours(false);

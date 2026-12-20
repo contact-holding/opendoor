@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 /**
@@ -23,28 +24,48 @@ function extraireInfosGoogle(meta: Record<string, unknown>) {
 export async function GET(requete: NextRequest) {
   const url = requete.nextUrl;
   const code = url.searchParams.get("code");
+  const tokenHash = url.searchParams.get("token_hash");
+  const typeOtp = url.searchParams.get("type") as EmailOtpType | null;
   const locale = url.searchParams.get("locale") === "en" ? "en" : "fr";
   const roleParam = url.searchParams.get("role");
   const nextParam = url.searchParams.get("next");
   const origine = url.origin;
 
-  if (!code) {
-    return NextResponse.redirect(`${origine}/${locale}/connexion?erreur=oauth`);
-  }
+  const estReinitialisation =
+    nextParam === `/${locale}/reinitialiser-mot-de-passe` ||
+    typeOtp === "recovery";
+
+  const redirectionErreur = estReinitialisation
+    ? `${origine}/${locale}/mot-de-passe-oublie?erreur=lien_invalide`
+    : `${origine}/${locale}/connexion?erreur=oauth`;
 
   const supabase = await creerClientServeur();
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  let utilisateur = null;
 
-  if (error || !data.user) {
-    return NextResponse.redirect(`${origine}/${locale}/connexion?erreur=oauth`);
+  if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error && data.user) {
+      utilisateur = data.user;
+    }
+  } else if (tokenHash && typeOtp) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: typeOtp,
+    });
+    if (!error && data.user) {
+      utilisateur = data.user;
+    }
+  }
+
+  if (!utilisateur) {
+    return NextResponse.redirect(redirectionErreur);
   }
 
   // Redirection sécurisée pour la réinitialisation de mot de passe
-  if (nextParam === `/${locale}/reinitialiser-mot-de-passe`) {
-    return NextResponse.redirect(`${origine}${nextParam}`);
+  if (estReinitialisation) {
+    return NextResponse.redirect(`${origine}/${locale}/reinitialiser-mot-de-passe`);
   }
 
-  const utilisateur = data.user;
   const infosGoogle = extraireInfosGoogle(
     (utilisateur.user_metadata ?? {}) as Record<string, unknown>
   );
@@ -94,4 +115,3 @@ export async function GET(requete: NextRequest) {
   }
   return NextResponse.redirect(`${origine}/${locale}/locataire/tableau-de-bord`);
 }
-

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { Playfair_Display } from "next/font/google";
-import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
 import ChampTexte from "@/components/ui/champ-texte";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
@@ -17,11 +19,101 @@ export default function PageReinitialiserMotDePasse() {
   const params = useParams();
   const locale = params?.locale === "en" ? "en" : "fr";
 
+  const [verificationEnCours, setVerificationEnCours] = useState(true);
+  const [sessionValide, setSessionValide] = useState(false);
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [afficher, setAfficher] = useState(false);
   const [enCours, setEnCours] = useState(false);
+  const [reussi, setReussi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = creerClientNavigateur();
+    let actif = true;
+
+    async function verifierLienRecuperation() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get("code");
+      const tokenHash = urlParams.get("token_hash");
+      const typeOtp = urlParams.get("type") as EmailOtpType | null;
+      const erreurLien = urlParams.get("error") || urlParams.get("error_description");
+
+      if (erreurLien) {
+        if (actif) {
+          setErreur("Ce lien de réinitialisation est invalide ou a expiré.");
+          setVerificationEnCours(false);
+        }
+        return;
+      }
+
+      // 1. Vérifier si une session a déjà été ouverte automatiquement (ex: hash #access_token ou PKCE auto)
+      const {
+        data: { session: sessionExistante },
+      } = await supabase.auth.getSession();
+
+      if (sessionExistante) {
+        if (actif) {
+          setSessionValide(true);
+          setVerificationEnCours(false);
+        }
+        return;
+      }
+
+      // 2. Échanger le code PKCE si présent dans l'URL
+      if (code) {
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+        if (actif) {
+          if (!error && data.session) {
+            setSessionValide(true);
+          } else {
+            setErreur(
+              "Impossible de valider ce lien (ouvrez-le dans le même navigateur ou demandez un nouveau lien)."
+            );
+          }
+          setVerificationEnCours(false);
+        }
+        return;
+      }
+
+      // 3. Vérifier un token_hash OTP si présent dans l'URL
+      if (tokenHash && typeOtp) {
+        const { data, error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: typeOtp,
+        });
+        if (actif) {
+          if (!error && data.session) {
+            setSessionValide(true);
+          } else {
+            setErreur("Ce lien de réinitialisation a expiré ou a déjà été utilisé.");
+          }
+          setVerificationEnCours(false);
+        }
+        return;
+      }
+
+      if (actif) {
+        setErreur("Lien de réinitialisation manquant ou expiré.");
+        setVerificationEnCours(false);
+      }
+    }
+
+    const { data: abonnement } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") && session && actif) {
+        setSessionValide(true);
+        setErreur(null);
+        setVerificationEnCours(false);
+      }
+    });
+
+    verifierLienRecuperation();
+
+    return () => {
+      actif = false;
+      abonnement.subscription.unsubscribe();
+    };
+  }, []);
 
   async function gererMiseAJour(e: React.FormEvent) {
     e.preventDefault();
@@ -47,11 +139,61 @@ export default function PageReinitialiserMotDePasse() {
         return;
       }
 
-      router.push(`/${locale}/connexion`);
+      setReussi(true);
+      setTimeout(() => {
+        router.push(`/${locale}/connexion`);
+      }, 1800);
     } catch {
       setErreur("Impossible de mettre à jour le mot de passe. Réessayez.");
       setEnCours(false);
     }
+  }
+
+  if (verificationEnCours) {
+    return (
+      <div className="space-y-4 py-8 text-center">
+        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-sable border-t-argile" />
+        <p className="text-sm text-encre/65">Vérification de votre lien de sécurité…</p>
+      </div>
+    );
+  }
+
+  if (reussi) {
+    return (
+      <div className="animate-entree py-6 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sable text-argile shadow-sm">
+          <CheckCircle2 className="h-8 w-8" />
+        </div>
+        <h1 className={playfair.className + " mt-5 text-2xl font-semibold text-encre"}>
+          Mot de passe modifié !
+        </h1>
+        <p className="mt-2 text-sm text-encre/70">
+          Redirection vers la page de connexion…
+        </p>
+      </div>
+    );
+  }
+
+  if (!sessionValide) {
+    return (
+      <div className="animate-entree py-4 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500">
+          <AlertTriangle className="h-8 w-8" />
+        </div>
+        <h1 className={playfair.className + " mt-5 text-2xl font-semibold text-encre"}>
+          Lien invalide ou expiré
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-encre/70">
+          {erreur ?? "Ce lien n'est plus valide. Veuillez demander un nouvel email."}
+        </p>
+        <Link
+          href={`/${locale}/mot-de-passe-oublie`}
+          className="mt-6 inline-flex items-center justify-center rounded-full bg-argile px-6 py-3 text-sm font-semibold text-fond shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-argile-fonce"
+        >
+          Demander un nouveau lien
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -123,4 +265,3 @@ export default function PageReinitialiserMotDePasse() {
     </div>
   );
 }
-

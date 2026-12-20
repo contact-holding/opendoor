@@ -13,3 +13,21 @@ export function formaterDate(date: string | Date): string {
 export function tronquerTexte(texte: string, longueur: number): string {
   return texte.length > longueur ? texte.slice(0, longueur) + "…" : texte;
 }
+
+/**
+ * Retourne l'URL du tableau de bord correspondant au rôle de l'utilisateur.
+ */
+export function cheminTableauDeBord(role: string | undefined, locale = "fr"): string {
+  if (role === "proprietaire") return `/${locale}/proprietaire/tableau-de-bord`;
+  if (role === "admin") return `/${locale}/admin/tableau-de-bord`;
+  return `/${locale}/locataire/tableau-de-bord`;
+}
+
+/**
+ * Libellé lisible en français pour un rôle technique.
+ */
+export function libelleRole(role: string | undefined): string {
+  if (role === "proprietaire") return "Publieur";
+  if (role === "admin") return "Administrateur";
+  return "Locataire";
+}
