@@ -77,7 +77,12 @@ export default function PageInscription() {
 
     try {
       const supabase = creerClientNavigateur();
-      const urlRetour = `${window.location.origin}/api/auth/callback?role=${roleChoisi}&locale=${locale}`;
+      // On mémorise le rôle choisi avant la redirection Google, puis on revient directement
+      // sur la page de finalisation (compatible PKCE et hash sans paramètre bloquant)
+      sessionStorage.setItem("opendoor_role_oauth", roleChoisi);
+      document.cookie = `opendoor_role_oauth=${roleChoisi}; path=/; max-age=600; SameSite=Lax`;
+
+      const urlRetour = `${window.location.origin}/${locale}/finaliser-inscription`;
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",

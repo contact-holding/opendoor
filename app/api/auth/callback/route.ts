@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { creerClientServeur } from "@/lib/supabase/serveur";
 
-/**
- * Extrait proprement le prénom, le nom et l'avatar depuis les métadonnées Google OAuth
- * côté backend Next.js afin d'éviter tout traitement lourd dans PostgreSQL.
- */
 function extraireInfosGoogle(meta: Record<string, unknown>) {
   const fullName = String(meta.full_name ?? meta.name ?? "").trim();
   const mots = fullName ? fullName.split(/\s+/) : [];
@@ -26,6 +22,8 @@ export async function GET(requete: NextRequest) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const typeOtp = url.searchParams.get("type") as EmailOtpType | null;
+  const erreurOAuth =
+    url.searchParams.get("error_description") || url.searchParams.get("error");
   const locale = url.searchParams.get("locale") === "en" ? "en" : "fr";
   const roleParam = url.searchParams.get("role");
   const nextParam = url.searchParams.get("next");
@@ -35,17 +33,52 @@ export async function GET(requete: NextRequest) {
     nextParam === `/${locale}/reinitialiser-mot-de-passe` ||
     typeOtp === "recovery";
 
-  const redirectionErreur = estReinitialisation
-    ? `${origine}/${locale}/mot-de-passe-oublie?erreur=lien_invalide`
-    : `${origine}/${locale}/connexion?erreur=oauth`;
+  if (erreurOAuth) {
+    const cible = estReinitialisation
+      ? `${origine}/${locale}/mot-de-passe-oublie?erreur=lien_invalide`
+      : `${origine}/${locale}/connexion?erreur=oauth&detail=${encodeURIComponent(erreurOAuth)}`;
+    return NextResponse.redirect(cible);
+  }
 
-  const supabase = await creerClientServeur();
+  // Préparation de la réponse avec transmission directe des cookies de session Supabase
+  const cookiesACopier: {
+    name: string;
+    value: string;
+    options?: Record<string, unknown>;
+  }[] = [];
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return requete.cookies.getAll();
+        },
+        setAll(cookiesAEnregistrer) {
+          cookiesAEnregistrer.forEach((c) => cookiesACopier.push(c));
+        },
+      },
+    }
+  );
+
+  const redirigerAvecCookies = (destination: string) => {
+    const reponse = NextResponse.redirect(destination);
+    cookiesACopier.forEach(({ name, value, options }) => {
+      reponse.cookies.set(name, value, options);
+    });
+    return reponse;
+  };
+
   let utilisateur = null;
+  let detailErreur = "";
 
   if (code) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error && data.user) {
       utilisateur = data.user;
+    } else if (error) {
+      detailErreur = error.message;
     }
   } else if (tokenHash && typeOtp) {
     const { data, error } = await supabase.auth.verifyOtp({
@@ -54,42 +87,43 @@ export async function GET(requete: NextRequest) {
     });
     if (!error && data.user) {
       utilisateur = data.user;
+    } else if (error) {
+      detailErreur = error.message;
     }
+  } else {
+    detailErreur = "Code d'autorisation manquant dans le retour OAuth.";
   }
 
   if (!utilisateur) {
-    return NextResponse.redirect(redirectionErreur);
+    if (estReinitialisation) {
+      return NextResponse.redirect(
+        `${origine}/${locale}/mot-de-passe-oublie?erreur=lien_invalide`
+      );
+    }
+    return NextResponse.redirect(
+      `${origine}/${locale}/connexion?erreur=oauth&detail=${encodeURIComponent(detailErreur)}`
+    );
   }
 
-  // Redirection sécurisée pour la réinitialisation de mot de passe
   if (estReinitialisation) {
-    return NextResponse.redirect(`${origine}/${locale}/reinitialiser-mot-de-passe`);
+    return redirigerAvecCookies(`${origine}/${locale}/reinitialiser-mot-de-passe`);
   }
 
   const infosGoogle = extraireInfosGoogle(
     (utilisateur.user_metadata ?? {}) as Record<string, unknown>
   );
 
-  // Lecture du profil créé automatiquement par le déclencheur SQL
   const { data: profil } = await supabase
     .from("profils")
     .select("role, nom, prenom, telephone, avatar_url")
     .eq("id", utilisateur.id)
     .single();
 
-  // Préparation des champs manquants côté backend
   const misesAJour: Record<string, string> = {};
-  if (!profil?.prenom && infosGoogle.prenom) {
-    misesAJour.prenom = infosGoogle.prenom;
-  }
-  if (!profil?.nom && infosGoogle.nom) {
-    misesAJour.nom = infosGoogle.nom;
-  }
-  if (!profil?.avatar_url && infosGoogle.avatarUrl) {
-    misesAJour.avatar_url = infosGoogle.avatarUrl;
-  }
+  if (!profil?.prenom && infosGoogle.prenom) misesAJour.prenom = infosGoogle.prenom;
+  if (!profil?.nom && infosGoogle.nom) misesAJour.nom = infosGoogle.nom;
+  if (!profil?.avatar_url && infosGoogle.avatarUrl) misesAJour.avatar_url = infosGoogle.avatarUrl;
 
-  // Seuls 'locataire' et 'proprietaire' peuvent être attribués lors de l'inscription Google
   const roleValide =
     roleParam === "locataire" || roleParam === "proprietaire" ? roleParam : null;
   if (roleValide && profil?.role !== "admin" && profil?.role !== roleValide) {
@@ -102,16 +136,15 @@ export async function GET(requete: NextRequest) {
 
   const roleFinal = misesAJour.role ?? profil?.role ?? "locataire";
 
-  // Si le numéro de téléphone manque encore, on redirige vers la finalisation du profil
   if (!profil?.telephone) {
-    return NextResponse.redirect(`${origine}/${locale}/finaliser-inscription`);
+    return redirigerAvecCookies(`${origine}/${locale}/finaliser-inscription`);
   }
 
   if (roleFinal === "proprietaire") {
-    return NextResponse.redirect(`${origine}/${locale}/proprietaire/tableau-de-bord`);
+    return redirigerAvecCookies(`${origine}/${locale}/proprietaire/tableau-de-bord`);
   }
   if (roleFinal === "admin") {
-    return NextResponse.redirect(`${origine}/${locale}/admin/tableau-de-bord`);
+    return redirigerAvecCookies(`${origine}/${locale}/admin/tableau-de-bord`);
   }
-  return NextResponse.redirect(`${origine}/${locale}/locataire/tableau-de-bord`);
+  return redirigerAvecCookies(`${origine}/${locale}/locataire/tableau-de-bord`);
 }

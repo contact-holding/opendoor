@@ -19,9 +19,11 @@ export default function PageConnexion() {
   const searchParams = useSearchParams();
   const locale = params?.locale === "en" ? "en" : "fr";
 
+  const detailUrl = searchParams.get("detail");
   const erreurUrl =
     searchParams.get("erreur") === "oauth"
-      ? "La connexion avec Google a échoué ou a été annulée. Veuillez réessayer."
+      ? detailUrl ||
+        "La connexion avec Google a échoué ou a été annulée. Veuillez réessayer."
       : null;
 
   const [champs, setChamps] = useState({ email: "", motDePasse: "" });
