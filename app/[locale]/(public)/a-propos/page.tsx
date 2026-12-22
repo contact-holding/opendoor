@@ -57,7 +57,7 @@ export default function PageAPropos() {
         </svg>
 
         <div className="relative z-10 mx-auto max-w-5xl px-6 py-24 md:py-28">
-          <p className="font-donnees text-xs uppercase tracking-[0.2em] text-argile">
+          <p className="font-donnees text-xs uppercase tracking-[0.2em] text-[#D8B4FE]">
             À propos d&apos;Open Doors
           </p>
 
@@ -75,8 +75,8 @@ export default function PageAPropos() {
           <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-4">
             {statistiques.map((stat) => (
               <div key={stat.label}>
-                <p className="font-display text-3xl text-argile">{stat.valeur}</p>
-                <p className="mt-1 text-xs text-fond/60">{stat.label}</p>
+                <p className="font-display text-3xl text-[#D8B4FE]">{stat.valeur}</p>
+                <p className="mt-1 text-xs text-fond/75">{stat.label}</p>
               </div>
             ))}
           </div>

@@ -17,16 +17,16 @@ export default function Bouton({
   ...props
 }: ButonProps) {
   const styles = {
-    principal: "bg-mousse text-fond shadow-[0_8px_18px_rgba(77,120,98,0.22)] hover:-translate-y-0.5 hover:shadow-lg",
-    secondaire: "bg-encre text-fond shadow-sm hover:-translate-y-0.5 hover:shadow-md",
-    fantome: "border border-ligne bg-transparent text-encre hover:border-argile hover:text-fond",
+    principal: "bg-argile-clair text-fond shadow-[0_8px_18px_rgba(139,92,246,0.28)] hover:-translate-y-0.5 hover:shadow-lg",
+    secondaire: "bg-[#A78BFA] text-fond shadow-sm hover:-translate-y-0.5 hover:shadow-md",
+    fantome: "border border-[#C4B5FD] bg-transparent text-argile hover:border-argile-fonce hover:text-fond",
   };
 
-  // Couleur de remplissage qui glisse de gauche à droite au survol
+  // Couleur de remplissage violet foncé qui glisse de gauche à droite au survol
   const remplissages = {
     principal: "bg-argile-fonce",
-    secondaire: "bg-argile",
-    fantome: "bg-argile",
+    secondaire: "bg-argile-fonce",
+    fantome: "bg-argile-fonce",
   };
 
   const classesFinales =

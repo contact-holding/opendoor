@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import BadgesPaiement from "@/components/partages/badges-paiement";
 
 function IconeFacebook() {
   return (
@@ -44,60 +43,12 @@ export default function Footer() {
 
   return (
     <footer className="bg-[#202D28] text-fond">
-      <div className="border-b border-fond/10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-9 sm:px-6 lg:px-8">
-          <div>
-            <p className="font-display text-lg">Restez informé</p>
-            <p className="mt-1 text-sm text-fond/60">
-              Nouvelles annonces et actualités du marché locatif.
-            </p>
-          </div>
-          <form className="flex w-full max-w-sm gap-2 sm:w-auto">
-            <input
-              type="email"
-              placeholder="votre@email.com"
-              className="flex-1 rounded-full bg-fond/10 px-4 py-2.5 text-sm text-fond outline-none placeholder:text-fond/40"
-            />
-            <button className="group relative overflow-hidden whitespace-nowrap rounded-full bg-fond px-5 py-2.5 text-sm font-medium text-encre transition-colors duration-300 hover:text-fond">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -translate-x-full bg-argile transition-transform duration-300 ease-out group-hover:translate-x-0"
-              />
-              <span className="relative z-10">S&apos;abonner</span>
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <div className="border-b border-fond/10">
-        <div className="mx-auto max-w-6xl px-1 py-10">
-          <BadgesPaiement />
-        </div>
-      </div>
-
-      <div className="border-b border-fond/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-6">
-          <div>
-            <p className="font-display text-lg">Publier un bien</p>
-            <p className="mt-1 text-sm text-fond/60">
-              Rentabilisez votre logement.
-            </p>
-          </div>
-          <Link
-            href={base + "/inscription"}
-            className="rounded-full bg-fond px-6 py-2.5 text-sm font-medium text-encre"
-          >
-            Publier un bien →
-          </Link>
-        </div>
-      </div>
-
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
           <img
-            src="/images/accueil/icone-opendoor.png"
+            src="/images/accueil/icone-opendoor-avec-back.png"
             alt="Open Doors"
-            className="h-24 w-auto"
+            className="h-24 w-auto rounded-2xl"
           />
           <p className="mt-3 text-sm text-fond/60">
             Trouvez votre logement idéal au Cameroun.

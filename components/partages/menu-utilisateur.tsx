@@ -107,24 +107,26 @@ export default function MenuUtilisateur() {
               </div>
             )}
 
-            {estConnecte && profil && (
-              <>
-                <Link
-                  href={cheminTableauDeBord(profil.role, langue)}
-                  onClick={() => setOuvert(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-encre transition-colors hover:bg-sable"
-                >
-                  <LayoutDashboard className="h-4 w-4 text-argile" /> Tableau de bord
-                </Link>
-                <Link
-                  href={cheminProfil(profil.role, langue)}
-                  onClick={() => setOuvert(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-encre transition-colors hover:bg-sable"
-                >
-                  <UserCog className="h-4 w-4 text-argile" /> Mon profil
-                </Link>
-              </>
-            )}
+            {estConnecte &&
+              profil &&
+              (profil.role === "proprietaire" || profil.role === "admin") && (
+                <>
+                  <Link
+                    href={cheminTableauDeBord(profil.role, langue)}
+                    onClick={() => setOuvert(false)}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-encre transition-colors hover:bg-sable"
+                  >
+                    <LayoutDashboard className="h-4 w-4 text-argile" /> Tableau de bord
+                  </Link>
+                  <Link
+                    href={cheminProfil(profil.role, langue)}
+                    onClick={() => setOuvert(false)}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-encre transition-colors hover:bg-sable"
+                  >
+                    <UserCog className="h-4 w-4 text-argile" /> Mon profil
+                  </Link>
+                </>
+              )}
 
             <Link
               href={`/${langue}/favoris`}

@@ -5,13 +5,13 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 
 /**
- * 1. Révèle progressivement les éléments (titres, cartes, formulaires, blocs de grille) au scroll.
- * 2. Projette un voile de flou progressif multi-couches fixé tout en bas de l'écran via createPortal :
- *    même si le haut d'une section est déjà visible et net, toute la partie située en bas de l'écran
- *    reste progressivement floutée et devient nette en montant.
+ * 1. Révèle progressivement les éléments situés sous la ligne de flottaison lors du scroll
+ *    (transition flou doux -> net + légère montée), tout en garantissant que les éléments
+ *    déjà à l'écran au chargement d'une page restent toujours 100 % nets et lisibles.
+ * 2. Projette un voile de flou progressif subtil tout en bas de la fenêtre via createPortal.
  */
 export default function ObservateurScroll() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const [monte, setMonte] = useState(false);
   const [enBasDePage, setEnBasDePage] = useState(false);
 
@@ -27,26 +27,64 @@ export default function ObservateurScroll() {
     setMonte(true);
   }, []);
 
-  // Révélation progressive granulaire (uniquement sur les pages publiques, jamais sur les formulaires)
   useEffect(() => {
+    const conteneur = document.querySelector("main");
+    if (!conteneur) return;
+
+    // Sur les pages exclues ou si l'utilisateur préfère moins d'animations, tout reste net d'office
     if (
       estPageSansFlou ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
+      conteneur.querySelectorAll<HTMLElement>(".scroll-flou").forEach((el) => {
+        el.classList.add("est-visible");
+        el.classList.remove("scroll-flou");
+        delete el.dataset.scrollInit;
+      });
       return;
     }
-
-    const conteneur = document.querySelector("main");
-    if (!conteneur) return;
 
     const selecteur =
       "main h2, main h3, main article, main .grid > div, [data-scroll-reveal]";
 
-    const observerElements = (
-      liste: HTMLElement[],
-      observateur: IntersectionObserver
-    ) => {
-      liste.forEach((el) => {
+    const estDansZoneVisible = (el: HTMLElement) => {
+      const rect = el.getBoundingClientRect();
+      // L'élément se révèle lorsqu'il est bien entré dans l'écran (ou déjà au-dessus)
+      return rect.height > 0 && rect.top <= window.innerHeight - 60;
+    };
+
+    const revelerVisibles = () => {
+      conteneur
+        .querySelectorAll<HTMLElement>(".scroll-flou:not(.est-visible)")
+        .forEach((el) => {
+          if (estDansZoneVisible(el)) {
+            el.classList.add("est-visible");
+          }
+        });
+    };
+
+    const observateur = new IntersectionObserver(
+      (entrees) => {
+        entrees.forEach((entree) => {
+          if (entree.isIntersecting) {
+            const cible = entree.target as HTMLElement;
+            cible.classList.add("est-visible");
+            observateur.unobserve(cible);
+          }
+        });
+      },
+      {
+        threshold: 0.08,
+        rootMargin: "0px 0px -60px 0px",
+      }
+    );
+
+    const enregistrerCandidats = () => {
+      const candidats = Array.from(
+        document.querySelectorAll<HTMLElement>(selecteur)
+      );
+
+      candidats.forEach((el) => {
         if (
           el.dataset.scrollInit === "1" ||
           el.closest(".animate-defilement-avis") ||
@@ -55,51 +93,59 @@ export default function ObservateurScroll() {
           return;
         }
         el.dataset.scrollInit = "1";
-        el.classList.add("scroll-flou");
 
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight - 60) {
-          el.classList.add("est-visible");
+        // Les éléments déjà à l'écran dès l'ouverture de la page ne sont JAMAIS floutés
+        if (estDansZoneVisible(el)) {
+          el.classList.add("scroll-flou", "est-visible");
+          return;
         }
+
+        // Seuls les éléments encore plus bas que l'écran démarrent floutés et se révèlent au scroll
+        el.classList.add("scroll-flou");
         observateur.observe(el);
       });
     };
 
-    const observateur = new IntersectionObserver(
-      (entrees) => {
-        entrees.forEach((entree) => {
-          const cible = entree.target as HTMLElement;
-          if (entree.isIntersecting) {
-            cible.classList.add("est-visible");
-          } else if (entree.boundingClientRect.top > window.innerHeight - 40) {
-            // Quand l'élément redescend tout en bas, il redevient progressivement flouté
-            cible.classList.remove("est-visible");
-          }
-        });
-      },
-      {
-        threshold: 0.05,
-        rootMargin: "0px 0px -70px 0px",
-      }
-    );
+    // Initialisation après le premier rendu + vérifications différées pour suivre le reset du scroll Next.js
+    const rafId = window.requestAnimationFrame(() => {
+      enregistrerCandidats();
+      revelerVisibles();
+    });
+    const timer100 = window.setTimeout(() => {
+      enregistrerCandidats();
+      revelerVisibles();
+    }, 100);
+    const timer400 = window.setTimeout(() => {
+      enregistrerCandidats();
+      revelerVisibles();
+    }, 400);
+    const timer750 = window.setTimeout(revelerVisibles, 750);
 
-    observerElements(
-      Array.from(document.querySelectorAll<HTMLElement>(selecteur)),
-      observateur
-    );
-
-    // Observe aussi les éléments chargés dynamiquement (ex: changement de filtre ou vue liste)
     const mutation = new MutationObserver(() => {
-      observerElements(
-        Array.from(document.querySelectorAll<HTMLElement>(selecteur)),
-        observateur
-      );
+      enregistrerCandidats();
+      revelerVisibles();
     });
     mutation.observe(conteneur, { childList: true, subtree: true });
 
+    window.addEventListener("scroll", revelerVisibles, { passive: true });
+    window.addEventListener("resize", revelerVisibles, { passive: true });
+
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer100);
+      window.clearTimeout(timer400);
+      window.clearTimeout(timer750);
       observateur.disconnect();
       mutation.disconnect();
+      window.removeEventListener("scroll", revelerVisibles);
+      window.removeEventListener("resize", revelerVisibles);
+
+      // Nettoyage complet au changement de page pour ne jamais laisser de classe résiduelle
+      conteneur.querySelectorAll<HTMLElement>(".scroll-flou").forEach((el) => {
+        el.classList.add("est-visible");
+        el.classList.remove("scroll-flou");
+        delete el.dataset.scrollInit;
+      });
     };
   }, [pathname, estPageSansFlou]);
 
@@ -115,9 +161,11 @@ export default function ObservateurScroll() {
     };
 
     verifierPosition();
+    const timer = window.setTimeout(verifierPosition, 200);
     window.addEventListener("scroll", verifierPosition, { passive: true });
     window.addEventListener("resize", verifierPosition, { passive: true });
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("scroll", verifierPosition);
       window.removeEventListener("resize", verifierPosition);
     };
@@ -125,7 +173,6 @@ export default function ObservateurScroll() {
 
   if (!monte || estPageSansFlou) return null;
 
-  // Voile progressif subtil rendu dans document.body (discret, élégant et professionnel)
   return createPortal(
     <div
       aria-hidden="true"
@@ -134,7 +181,6 @@ export default function ObservateurScroll() {
         (enBasDePage ? "opacity-0" : "opacity-100")
       }
     >
-      {/* Couche 1 : léger flou progressif */}
       <div
         className="absolute inset-0"
         style={{
@@ -144,7 +190,6 @@ export default function ObservateurScroll() {
           WebkitMaskImage: "linear-gradient(to top, black 0%, transparent 100%)",
         }}
       />
-      {/* Couche 2 : touche de flou doux tout en bas */}
       <div
         className="absolute inset-0"
         style={{
@@ -154,12 +199,11 @@ export default function ObservateurScroll() {
           WebkitMaskImage: "linear-gradient(to top, black 0%, transparent 45%)",
         }}
       />
-      {/* Voile lumineux très discret pour fondre la bordure inférieure */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(to top, rgba(255,253,250,0.38) 0%, rgba(255,253,250,0.1) 45%, rgba(107, 10, 210, 0) 100%)",
+            "linear-gradient(to top, rgba(255,253,250,0.38) 0%, rgba(255,253,250,0.1) 45%, rgba(255,253,250,0) 100%)",
         }}
       />
     </div>,

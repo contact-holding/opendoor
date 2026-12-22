@@ -1,21 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import ChampTexte from "@/components/ui/champ-texte";
 import Select from "@/components/ui/select";
 import Bouton from "@/components/ui/bouton";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { geocoderAdresse } from "@/lib/geocodage";
-import type { TypeLogement } from "@/types";
+import type { ModeLocation, TypeLogement } from "@/types";
 import { UploadCloud, X } from "lucide-react";
 import Image from "next/image";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 const typesLogement = [
   { valeur: "appartement", label: "Appartement" },
   { valeur: "studio", label: "Studio" },
   { valeur: "maison", label: "Maison" },
+  { valeur: "villa", label: "Villa" },
   { valeur: "chambre", label: "Chambre" },
+];
+
+const modesLocation: { valeur: ModeLocation; label: string }[] = [
+  { valeur: "habitation", label: "Habitation (loyer par mois)" },
+  { valeur: "meuble", label: "Meublé (tarif par jour)" },
 ];
 
 const optionsPieces = [
@@ -34,22 +46,25 @@ interface PhotoAvecPiece {
 
 export default function FormulaireLogement() {
   const router = useRouter();
+  const params = useParams();
+  const langue = params?.locale === "en" ? "en" : "fr";
+
   const [enregistrement, setEnregistrement] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [photos, setPhotos] = useState<PhotoAvecPiece[]>([]);
 
   const [champs, setChamps] = useState({
-    titre: "",
-    description: "",
     type: "appartement" as TypeLogement,
+    mode_location: "habitation" as ModeLocation,
+    description: "",
     ville: "",
     quartier: "",
-    prix_mensuel: "",
+    prix: "",
     nombre_pieces: "",
-    surface: "",
     whatsapp: "",
-    video_url: "",
   });
+
+  const estMeuble = champs.mode_location === "meuble";
 
   function gererChangement(nom: string, valeur: string) {
     setChamps((precedent) => ({ ...precedent, [nom]: valeur }));
@@ -79,99 +94,127 @@ export default function FormulaireLogement() {
     setErreur(null);
     setEnregistrement(true);
 
-    const supabase = creerClientNavigateur();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const supabase = creerClientNavigateur();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    if (!user) {
-      setErreur("Vous devez être connecté pour publier un bien.");
-      setEnregistrement(false);
-      return;
-    }
+      if (!user) {
+        setErreur("Vous devez être connecté pour proposer un bien.");
+        setEnregistrement(false);
+        return;
+      }
 
-    const coordonnees = await geocoderAdresse(champs.quartier, champs.ville);
+      const coordonnees = await geocoderAdresse(champs.quartier, champs.ville);
+      const labelType =
+        typesLogement.find((t) => t.valeur === champs.type)?.label ?? "Logement";
+      const titreGenere = `${labelType} ${estMeuble ? "meublé" : ""} - ${champs.quartier.trim()}, ${champs.ville.trim()}`
+        .replace(/\s+/g, " ")
+        .trim();
 
-    const { data: logement, error: erreurLogement } = await supabase
-      .from("logements")
-      .insert({
+      const payloadBase = {
         proprietaire_id: user.id,
-        titre: champs.titre,
-        description: champs.description,
+        titre: titreGenere,
+        description: champs.description.trim(),
         type: champs.type,
-        ville: champs.ville,
-        quartier: champs.quartier,
-        prix_mensuel: Number(champs.prix_mensuel),
+        ville: champs.ville.trim(),
+        quartier: champs.quartier.trim(),
+        prix_mensuel: Number(champs.prix),
         nombre_pieces: Number(champs.nombre_pieces),
-        surface: Number(champs.surface),
+        surface: 1,
+        disponible: true,
+        statut: "libre",
+        mode_location: champs.mode_location,
         latitude: coordonnees?.latitude ?? null,
         longitude: coordonnees?.longitude ?? null,
-        whatsapp: champs.whatsapp || null,
-        video_url: champs.video_url || null,
-      })
-      .select()
-      .single();
+        whatsapp: champs.whatsapp.trim() || null,
+      };
 
-    if (erreurLogement || !logement) {
-      setErreur(erreurLogement?.message ?? "Une erreur est survenue.");
-      setEnregistrement(false);
-      return;
-    }
+      let { data: logement, error: erreurLogement } = await supabase
+        .from("logements")
+        .insert(payloadBase)
+        .select()
+        .single();
 
-    for (let i = 0; i < photos.length; i++) {
-      const { fichier, piece } = photos[i];
-      const cheminFichier =
-        logement.id + "/photo-" + (i + 1) + "-" + Date.now() + "." + fichier.name.split(".").pop();
-
-      const { error: erreurUpload } = await supabase.storage
-        .from("photos-logements")
-        .upload(cheminFichier, fichier);
-
-      if (!erreurUpload) {
-        const { data: urlPublique } = supabase.storage
-          .from("photos-logements")
-          .getPublicUrl(cheminFichier);
-
-        await supabase.from("photos_logements").insert({
-          logement_id: logement.id,
-          url: urlPublique.publicUrl,
-          ordre: i,
-          piece,
-        });
+      // Repli automatique si la colonne mode_location n'a pas encore été ajoutée en BD
+      if (erreurLogement && erreurLogement.message.includes("mode_location")) {
+        const { mode_location: _ignore, ...payloadSansMode } = payloadBase;
+        const essai = await supabase
+          .from("logements")
+          .insert({
+            ...payloadSansMode,
+            description: `[${estMeuble ? "Meublé - tarif/jour" : "Habitation - loyer/mois"}] ${payloadBase.description}`,
+          })
+          .select()
+          .single();
+        logement = essai.data;
+        erreurLogement = essai.error;
       }
-    }
 
-    setEnregistrement(false);
-    router.push("/proprietaire/mes-biens/" + logement.id);
+      if (erreurLogement || !logement) {
+        setErreur(
+          erreurLogement?.message ??
+          "Une erreur est survenue lors de l'enregistrement du logement."
+        );
+        setEnregistrement(false);
+        return;
+      }
+
+      // Envoi des photos uniquement si le propriétaire en a ajouté (optionnel)
+      for (let i = 0; i < photos.length; i++) {
+        const { fichier, piece } = photos[i];
+        const extension = fichier.name.split(".").pop() || "jpg";
+        const cheminFichier =
+          logement.id + "/photo-" + (i + 1) + "-" + Date.now() + "." + extension;
+
+        const { error: erreurUpload } = await supabase.storage
+          .from("photos-logements")
+          .upload(cheminFichier, fichier);
+
+        if (!erreurUpload) {
+          const { data: urlPublique } = supabase.storage
+            .from("photos-logements")
+            .getPublicUrl(cheminFichier);
+
+          await supabase.from("photos_logements").insert({
+            logement_id: logement.id,
+            url: urlPublique.publicUrl,
+            ordre: i,
+            piece,
+          });
+        }
+      }
+
+      setEnregistrement(false);
+      router.push(`/${langue}/proprietaire/tableau-de-bord`);
+      router.refresh();
+    } catch {
+      setErreur("Impossible de contacter le serveur. Vérifiez votre connexion.");
+      setEnregistrement(false);
+    }
   }
 
   return (
-    <form onSubmit={gererEnvoi} className="space-y-6">
-      <ChampTexte
-        label="Titre de l'annonce"
-        value={champs.titre}
-        onChange={(e) => gererChangement("titre", e.target.value)}
-        placeholder="Ex : Appartement lumineux, proche centre-ville"
-        required
-      />
-
-      <div>
-        <label className="mb-1.5 block text-sm font-medium">Description</label>
-        <textarea
-          value={champs.description}
-          onChange={(e) => gererChangement("description", e.target.value)}
-          rows={4}
-          required
-          className="w-full rounded-lg border border-ligne px-4 py-2.5 text-sm outline-none focus:border-argile"
-        />
-      </div>
-
+    <form
+      onSubmit={gererEnvoi}
+      className={
+        jakarta.className +
+        " space-y-6 rounded-3xl border border-[#E5D9F5] bg-fond p-6 shadow-[0_12px_32px_rgba(30,27,46,0.05)] sm:p-8"
+      }
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <Select
           label="Type de bien"
           value={champs.type}
           onChange={(e) => gererChangement("type", e.target.value)}
           options={typesLogement}
+        />
+        <Select
+          label="Usage du logement"
+          value={champs.mode_location}
+          onChange={(e) => gererChangement("mode_location", e.target.value)}
+          options={modesLocation}
         />
         <ChampTexte
           label="Ville"
@@ -184,48 +227,62 @@ export default function FormulaireLogement() {
           label="Quartier"
           value={champs.quartier}
           onChange={(e) => gererChangement("quartier", e.target.value)}
+          placeholder="Ex : Bonapriso, Akwa…"
           required
         />
         <ChampTexte
-          label="Prix mensuel (FCFA)"
+          label={estMeuble ? "Prix par jour (FCFA / jour)" : "Prix par mois (FCFA / mois)"}
           type="number"
-          value={champs.prix_mensuel}
-          onChange={(e) => gererChangement("prix_mensuel", e.target.value)}
+          min={1}
+          value={champs.prix}
+          onChange={(e) => gererChangement("prix", e.target.value)}
+          placeholder={estMeuble ? "Ex : 25000" : "Ex : 120000"}
           required
         />
         <ChampTexte
           label="Nombre de pièces"
           type="number"
+          min={1}
           value={champs.nombre_pieces}
           onChange={(e) => gererChangement("nombre_pieces", e.target.value)}
           required
         />
-        <ChampTexte
-          label="Surface (m²)"
-          type="number"
-          value={champs.surface}
-          onChange={(e) => gererChangement("surface", e.target.value)}
+      </div>
+
+      <ChampTexte
+        label="Numéro WhatsApp (optionnel, ex : 237672307453)"
+        value={champs.whatsapp}
+        onChange={(e) => gererChangement("whatsapp", e.target.value)}
+      />
+
+      <div>
+        <label className="mb-2 block text-sm font-semibold text-encre">
+          Description
+        </label>
+        <textarea
+          value={champs.description}
+          onChange={(e) => gererChangement("description", e.target.value)}
+          rows={4}
+          placeholder="Décrivez le logement, le quartier, les accès et les avantages..."
           required
-        />
-        <ChampTexte
-          label="Numéro WhatsApp (avec indicatif, ex: 237600000000)"
-          value={champs.whatsapp}
-          onChange={(e) => gererChangement("whatsapp", e.target.value)}
-        />
-        <ChampTexte
-          label="Lien vidéo / visite 360° (optionnel)"
-          value={champs.video_url}
-          onChange={(e) => gererChangement("video_url", e.target.value)}
-          placeholder="Lien YouTube ou autre plateforme d'hébergement"
+          className="w-full rounded-xl border border-ligne bg-fond px-4 py-3 text-sm outline-none transition-all placeholder:text-encre/40 focus:border-argile focus:ring-4 focus:ring-argile/10"
         />
       </div>
 
       <div>
-        <label className="mb-1.5 block text-sm font-medium">Photos</label>
-        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-ligne py-8 text-sm text-encre/50 hover:border-argile">
+        <label className="mb-2 block text-sm font-semibold text-encre">
+          Photos du logement <span className="font-normal text-encre/50">(optionnel)</span>
+        </label>
+        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-[#D8C7F0] bg-sable/20 py-8 text-sm font-medium text-encre/60 transition-colors hover:border-argile hover:bg-sable/40 hover:text-argile">
           <UploadCloud className="h-6 w-6" />
-          Cliquez pour ajouter des photos
-          <input type="file" accept="image/*" multiple hidden onChange={gererAjoutPhotos} />
+          Cliquez pour ajouter des photos (facultatif)
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={gererAjoutPhotos}
+          />
         </label>
 
         {photos.length > 0 && (
@@ -233,7 +290,7 @@ export default function FormulaireLogement() {
             {photos.map((photo, index) => (
               <div
                 key={index}
-                className="flex items-center gap-3 rounded-lg border border-ligne p-2"
+                className="flex items-center gap-3 rounded-xl border border-ligne p-2.5"
               >
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
                   <Image
@@ -259,7 +316,8 @@ export default function FormulaireLogement() {
                 <button
                   type="button"
                   onClick={() => retirerPhoto(index)}
-                  className="shrink-0 rounded-full bg-encre/10 p-1.5 hover:bg-encre/20"
+                  className="shrink-0 rounded-full bg-red-50 p-2 text-red-600 transition-colors hover:bg-red-100"
+                  aria-label="Retirer cette photo"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -269,10 +327,21 @@ export default function FormulaireLogement() {
         )}
       </div>
 
-      {erreur && <p className="text-sm text-red-500">{erreur}</p>}
+      {erreur && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {erreur}
+        </p>
+      )}
 
-      <Bouton variante="principal" type="submit" disabled={enregistrement} className="w-full">
-        {enregistrement ? "Publication en cours…" : "Publier le logement"}
+      <Bouton
+        variante="principal"
+        type="submit"
+        disabled={enregistrement}
+        className="w-full"
+      >
+        {enregistrement
+          ? "Envoi en cours…"
+          : "Proposer et publier le logement"}
       </Bouton>
     </form>
   );

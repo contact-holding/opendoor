@@ -124,8 +124,7 @@ export async function GET(requete: NextRequest) {
   if (!profil?.nom && infosGoogle.nom) misesAJour.nom = infosGoogle.nom;
   if (!profil?.avatar_url && infosGoogle.avatarUrl) misesAJour.avatar_url = infosGoogle.avatarUrl;
 
-  const roleValide =
-    roleParam === "locataire" || roleParam === "proprietaire" ? roleParam : null;
+  const roleValide = roleParam === "proprietaire" ? "proprietaire" : null;
   if (roleValide && profil?.role !== "admin" && profil?.role !== roleValide) {
     misesAJour.role = roleValide;
   }
@@ -134,7 +133,7 @@ export async function GET(requete: NextRequest) {
     await supabase.from("profils").update(misesAJour).eq("id", utilisateur.id);
   }
 
-  const roleFinal = misesAJour.role ?? profil?.role ?? "locataire";
+  const roleFinal = misesAJour.role ?? profil?.role ?? "proprietaire";
 
   if (!profil?.telephone) {
     return redirigerAvecCookies(`${origine}/${locale}/finaliser-inscription`);
@@ -146,5 +145,5 @@ export async function GET(requete: NextRequest) {
   if (roleFinal === "admin") {
     return redirigerAvecCookies(`${origine}/${locale}/admin/tableau-de-bord`);
   }
-  return redirigerAvecCookies(`${origine}/${locale}/locataire/tableau-de-bord`);
+  return redirigerAvecCookies(`${origine}/${locale}`);
 }

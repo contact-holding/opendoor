@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Playfair_Display } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { Eye, EyeOff, KeyRound, LogIn } from "lucide-react";
 import ChampTexte from "@/components/ui/champ-texte";
 import { creerClientNavigateur } from "@/lib/supabase/client";
+import { cheminTableauDeBord } from "@/lib/utils";
 
-const playfair = Playfair_Display({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export default function PageConnexion() {
@@ -58,13 +59,7 @@ export default function PageConnexion() {
 
       setEnCours(false);
 
-      if (profil?.role === "proprietaire") {
-        router.push(`/${locale}/proprietaire/tableau-de-bord`);
-      } else if (profil?.role === "admin") {
-        router.push(`/${locale}/admin/tableau-de-bord`);
-      } else {
-        router.push(`/${locale}/locataire/tableau-de-bord`);
-      }
+      router.push(cheminTableauDeBord(profil?.role, locale));
       router.refresh();
     } catch {
       setErreur("Impossible de joindre le serveur. Vérifiez votre connexion.");
@@ -73,16 +68,16 @@ export default function PageConnexion() {
   }
 
   return (
-    <div className="animate-entree">
+    <div className={jakarta.className + " animate-entree"}>
       <div className="inline-flex items-center gap-1.5 rounded-full bg-sable px-3 py-1 text-xs font-semibold text-argile">
         <KeyRound className="h-3.5 w-3.5" />
         Espace membre
       </div>
 
-      <h1 className={playfair.className + " mt-3 text-3xl font-semibold tracking-tight text-encre"}>
+      <h1 className="mt-3 text-2xl font-bold tracking-tight text-encre sm:text-3xl">
         Connexion
       </h1>
-      <p className="mt-1.5 text-sm text-encre/65">
+      <p className="mt-1.5 text-sm leading-relaxed text-encre/75">
         Accédez à votre tableau de bord OpenDoor avec votre email et votre mot de passe.
       </p>
 
@@ -133,11 +128,11 @@ export default function PageConnexion() {
         <button
           type="submit"
           disabled={enCours}
-          className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-argile px-6 py-3.5 text-sm font-semibold text-fond shadow-[0_10px_24px_rgba(97,24,165,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
+          className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-argile-clair px-6 py-3.5 text-sm font-semibold text-fond shadow-[0_10px_24px_rgba(139,92,246,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-encre transition-transform duration-300 ease-out group-hover:translate-x-0"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
           />
           <span className="relative z-10 inline-flex items-center gap-2">
             <LogIn className="h-4 w-4" />

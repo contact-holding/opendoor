@@ -1,20 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Outfit, Playfair_Display } from "next/font/google";
-import { Star, Plus, Quote, ShieldCheck, MapPin } from "lucide-react";
-import ModalNouvelAvis from "@/components/accueil/modal-nouvel-avis";
-import Bouton from "@/components/ui/bouton";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import { Star, Quote, ShieldCheck, MapPin } from "lucide-react";
 
-const outfit = Outfit({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
 });
 
 const avisDemo = [
@@ -61,7 +52,7 @@ const avisDemo = [
     date: "Novembre 2026",
     note: 4,
     commentaire:
-      "Très bonne installation à Edéa. Petit souci de robinetterie la première semaine : j'ai ouvert un ticket sur mon espace et l'agent immobilier a mandaté un technicien dès le lendemain.",
+      "Très bonne installation à Edéa. Petit souci de robinetterie la première semaine : j'ai contacté l'agent immobilier qui a mandaté un technicien dès le lendemain.",
   },
   {
     nom: "Marc-Antoine Biloa",
@@ -84,39 +75,27 @@ function initiales(nom: string) {
 }
 
 export default function AvisClients() {
-  const [modalOuvert, setModalOuvert] = useState(false);
-
   const avisDouble = [...avisDemo, ...avisDemo];
 
   return (
     <section
       className={
-        outfit.className +
+        jakarta.className +
         " border-y border-ligne bg-gradient-to-b from-sable/60 via-fond to-sable/30 py-16 sm:py-20"
       }
     >
       <div className="mx-auto max-w-6xl px-6">
-        <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-argile/20 bg-sable px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-argile">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Avis vérifiés · 4,9 / 5
-            </div>
-            <h2 className="mt-3 font-display text-3xl tracking-tight text-encre sm:text-4xl">
-              Ce que disent nos utilisateurs
-            </h2>
-            <p className="mt-2 max-w-xl text-[15px] text-encre/70">
-              Retours authentiques de locataires, propriétaires et acheteurs qui utilisent OpenDoor au quotidien.
-            </p>
+        <div className="mb-10">
+          <div className="inline-flex items-center gap-2 rounded-full border border-argile/20 bg-sable px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-argile">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Avis vérifiés · 4,9 / 5
           </div>
-
-          <Bouton
-            variante="secondaire"
-            onClick={() => setModalOuvert(true)}
-            className="shrink-0"
-          >
-            <Plus className="h-4 w-4" /> Donner mon avis
-          </Bouton>
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-encre sm:text-3xl">
+            Ce que disent nos utilisateurs
+          </h2>
+          <p className="mt-2 max-w-xl text-[15px] text-encre/70">
+            Retours authentiques de clients, propriétaires et acheteurs qui font confiance à OpenDoor au quotidien.
+          </p>
         </div>
       </div>
 
@@ -161,13 +140,8 @@ export default function AvisClients() {
                   </div>
                 </div>
 
-                {/* Texte de l'avis : typographie éditoriale Playfair Display, nette et élégante */}
-                <p
-                  className={
-                    playfair.className +
-                    " mt-4 text-[17px] leading-[1.65] font-normal italic text-encre/90"
-                  }
-                >
+                {/* Texte de l'avis : même police Plus Jakarta Sans que la page de réinitialisation */}
+                <p className="mt-4 text-[15.5px] leading-[1.65] font-normal text-encre/90">
                   &laquo;&nbsp;{avis.commentaire}&nbsp;&raquo;
                 </p>
               </div>
@@ -206,11 +180,6 @@ export default function AvisClients() {
           ))}
         </div>
       </div>
-
-      <ModalNouvelAvis
-        ouvert={modalOuvert}
-        onFermer={() => setModalOuvert(false)}
-      />
     </section>
   );
 }

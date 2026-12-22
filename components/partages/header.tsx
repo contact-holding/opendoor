@@ -42,7 +42,7 @@ export default function Header() {
           <img
             src="/images/accueil/icone-opendoor.png"
             alt="Open Doors"
-            className="h-14 w-auto sm:h-16"
+            className="h-16 w-auto sm:h-20"
           />
         </Link>
 
@@ -72,10 +72,12 @@ export default function Header() {
             <div className="h-10 w-36 animate-pulse rounded-full bg-sable/70" />
           ) : estConnecte && profil ? (
             <>
-              <Bouton variante="principal" href={cheminTableauDeBord(profil.role, langue)}>
-                <LayoutDashboard className="h-4 w-4" />
-                Mon espace
-              </Bouton>
+              {(profil.role === "proprietaire" || profil.role === "admin") && (
+                <Bouton variante="principal" href={cheminTableauDeBord(profil.role, langue)}>
+                  <LayoutDashboard className="h-4 w-4" />
+                  Mon espace
+                </Bouton>
+              )}
               <MenuUtilisateur />
             </>
           ) : (
@@ -130,14 +132,16 @@ export default function Header() {
                 </p>
                 <p className="text-xs font-medium text-argile">{libelleRole(profil.role)}</p>
               </div>
-              <Bouton
-                variante="principal"
-                href={cheminTableauDeBord(profil.role, langue)}
-                className="w-full"
-              >
-                <LayoutDashboard className="h-4 w-4" />
-                Mon espace
-              </Bouton>
+              {(profil.role === "proprietaire" || profil.role === "admin") && (
+                <Bouton
+                  variante="principal"
+                  href={cheminTableauDeBord(profil.role, langue)}
+                  className="w-full"
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  Mon espace
+                </Bouton>
+              )}
               <button
                 type="button"
                 onClick={deconnexionMobile}

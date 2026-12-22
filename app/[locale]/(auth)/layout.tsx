@@ -48,7 +48,7 @@ export default function LayoutAuth({ children }: { children: React.ReactNode }) 
             <img
               src="/images/accueil/icone-opendoor.png"
               alt="Open Doors"
-              className="h-12 w-auto sm:h-14"
+              className="h-16 w-auto sm:h-20"
             />
           </Link>
         </div>

@@ -63,12 +63,10 @@ export async function POST(requete: NextRequest) {
     misesAJour.avatar_url = infosGoogle.avatarUrl;
   }
 
-  const roleValide =
-    roleDemande === "locataire" || roleDemande === "proprietaire"
-      ? roleDemande
-      : null;
+  // Seuls les comptes publieurs ('proprietaire') sont créés via l'inscription publique
+  const roleValide = roleDemande === "proprietaire" ? "proprietaire" : "proprietaire";
 
-  if (roleValide && profil?.role !== "admin" && profil?.role !== roleValide) {
+  if (profil?.role !== "admin" && profil?.role !== roleValide) {
     misesAJour.role = roleValide;
   }
 
@@ -85,7 +83,7 @@ export async function POST(requete: NextRequest) {
 
   return NextResponse.json({
     profil: {
-      role: misesAJour.role ?? profil?.role ?? "locataire",
+      role: misesAJour.role ?? profil?.role ?? "proprietaire",
       prenom: misesAJour.prenom ?? profil?.prenom ?? "",
       nom: misesAJour.nom ?? profil?.nom ?? "",
       telephone: profil?.telephone ?? "",

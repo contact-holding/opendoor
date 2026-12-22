@@ -89,7 +89,7 @@ create table public.logements (
   proprietaire_id uuid not null references public.profils(id) on delete cascade,
   titre text not null,
   description text not null default '',
-  type text not null check (type in ('appartement', 'studio', 'maison', 'chambre')),
+  type text not null check (type in ('appartement', 'studio', 'maison', 'villa', 'chambre')),
   ville text not null,
   quartier text not null,
   adresse text,
@@ -99,6 +99,8 @@ create table public.logements (
   nombre_pieces integer not null check (nombre_pieces > 0),
   surface numeric(6,2) not null check (surface > 0),
   disponible boolean not null default true,
+  statut text not null default 'libre' check (statut in ('libre', 'occupe', 'en_reparation')),
+  mode_location text not null default 'habitation' check (mode_location in ('habitation', 'meuble')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -111,6 +113,7 @@ create table public.photos_logements (
   logement_id uuid not null references public.logements(id) on delete cascade,
   url text not null,
   ordre integer not null default 0,
+  piece text not null default 'general',
   created_at timestamptz not null default now()
 );
 

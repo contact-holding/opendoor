@@ -2,7 +2,7 @@
 
 import { MessageCircle } from "lucide-react";
 
-const numeroWhatsapp = "237600000000";
+const numeroWhatsapp = "237672307453";
 
 export default function BulleWhatsapp() {
   const lienWhatsapp = "https://wa.me/" + numeroWhatsapp;

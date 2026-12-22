@@ -1,10 +1,5 @@
-import MenuLateral from "@/components/partages/menu-lateral";
+import { redirect } from "next/navigation";
 
-export default function LayoutLocataire({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <MenuLateral espace="locataire" />
-      <main className="flex-1 p-5 sm:p-8">{children}</main>
-    </div>
-  );
+export default function LayoutLocataire() {
+  redirect("/");
 }

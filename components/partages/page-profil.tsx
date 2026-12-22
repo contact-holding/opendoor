@@ -279,11 +279,11 @@ export default function PageProfilPartagee() {
         <button
           type="submit"
           disabled={sauvegardeProfil}
-          className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-argile px-6 py-3 text-sm font-semibold text-fond shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 active:scale-[0.98]"
+          className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-argile-clair px-6 py-3 text-sm font-semibold text-fond shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 active:scale-[0.98]"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-encre transition-transform duration-300 ease-out group-hover:translate-x-0"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
           />
           <span className="relative z-10 inline-flex items-center gap-2">
             <Save className="h-4 w-4" />
@@ -355,11 +355,11 @@ export default function PageProfilPartagee() {
         <button
           type="submit"
           disabled={sauvegardeMdp}
-          className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-encre px-6 py-3 text-sm font-semibold text-fond shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 active:scale-[0.98]"
+          className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-argile-clair px-6 py-3 text-sm font-semibold text-fond shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 active:scale-[0.98]"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-argile transition-transform duration-300 ease-out group-hover:translate-x-0"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
           />
           <span className="relative z-10 inline-flex items-center gap-2">
             <Lock className="h-4 w-4" />

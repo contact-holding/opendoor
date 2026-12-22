@@ -20,7 +20,7 @@ export function tronquerTexte(texte: string, longueur: number): string {
 export function cheminTableauDeBord(role: string | undefined, locale = "fr"): string {
   if (role === "proprietaire") return `/${locale}/proprietaire/tableau-de-bord`;
   if (role === "admin") return `/${locale}/admin/tableau-de-bord`;
-  return `/${locale}/locataire/tableau-de-bord`;
+  return `/${locale}`;
 }
 
 /**
@@ -29,7 +29,7 @@ export function cheminTableauDeBord(role: string | undefined, locale = "fr"): st
 export function cheminProfil(role: string | undefined, locale = "fr"): string {
   if (role === "proprietaire") return `/${locale}/proprietaire/profil`;
   if (role === "admin") return `/${locale}/admin/profil`;
-  return `/${locale}/locataire/profil`;
+  return `/${locale}`;
 }
 
 /**
@@ -38,5 +38,29 @@ export function cheminProfil(role: string | undefined, locale = "fr"): string {
 export function libelleRole(role: string | undefined): string {
   if (role === "proprietaire") return "Publieur";
   if (role === "admin") return "Administrateur";
-  return "Locataire";
+  return "Membre";
+}
+
+/**
+ * Normalise le statut d'un logement ('libre' | 'occupe' | 'en_reparation')
+ * avec repli sur l'ancien booléen `disponible` si la colonne `statut` n'est pas encore créée.
+ */
+export function obtenirStatutLogement(logement: {
+  statut?: string | null;
+  disponible?: boolean | null;
+}): "libre" | "occupe" | "en_reparation" {
+  if (
+    logement.statut === "libre" ||
+    logement.statut === "occupe" ||
+    logement.statut === "en_reparation"
+  ) {
+    return logement.statut;
+  }
+  return logement.disponible ? "libre" : "occupe";
+}
+
+export function libelleStatutLogement(statut: "libre" | "occupe" | "en_reparation"): string {
+  if (statut === "occupe") return "Occupé";
+  if (statut === "en_reparation") return "En réparation";
+  return "Libre";
 }

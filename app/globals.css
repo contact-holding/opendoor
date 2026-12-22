@@ -5,6 +5,7 @@
   --color-fond: #FFFDFA;
   --color-encre: #25332E;
   --color-argile: #6118A5;
+  --color-argile-clair: #8B5CF6;
   --color-argile-fonce: #4C1385;
   --color-mousse: #4D7862;
   --color-sable: #F4EEE7;
@@ -160,22 +161,22 @@ textarea::placeholder {
   animation: pulse-doux 1.6s ease-in-out infinite;
 }
 
-/* Révélation progressive au scroll : montée fluide et subtile des sous-éléments */
+/* Révélation progressive au scroll : apparition nette et marquée (flou + montée + léger zoom) */
 .scroll-flou {
-  opacity: 0.35;
-  filter: blur(2px);
-  transform: translate3d(0, 16px, 0);
+  opacity: 0;
+  filter: blur(6px);
+  transform: translate3d(0, 42px, 0) scale(0.96);
   transition:
-    opacity 500ms cubic-bezier(0.2, 0.75, 0.25, 1),
-    filter 500ms cubic-bezier(0.2, 0.75, 0.25, 1),
-    transform 500ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, filter, transform;
 }
 
 .scroll-flou.est-visible {
   opacity: 1;
   filter: blur(0px);
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* Révélation progressive au scroll, avec rendu immédiat dans les navigateurs anciens. */

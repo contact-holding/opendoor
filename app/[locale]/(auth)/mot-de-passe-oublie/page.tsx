@@ -110,11 +110,11 @@ export default function PageMotDePasseOublie() {
         <button
           type="submit"
           disabled={enCours}
-          className="group relative flex w-full items-center justify-center overflow-hidden rounded-full bg-argile px-6 py-3.5 text-sm font-semibold text-fond shadow-[0_10px_24px_rgba(97,24,165,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
+          className="group relative flex w-full items-center justify-center overflow-hidden rounded-full bg-argile-clair px-6 py-3.5 text-sm font-semibold text-fond shadow-[0_10px_24px_rgba(139,92,246,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-encre transition-transform duration-300 ease-out group-hover:translate-x-0"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
           />
           <span className="relative z-10">
             {enCours ? "Envoi en cours…" : "Envoyer le lien de réinitialisation"}

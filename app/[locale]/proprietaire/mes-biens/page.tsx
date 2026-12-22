@@ -5,7 +5,14 @@ import Bouton from "@/components/ui/bouton";
 import { Plus } from "lucide-react";
 import type { Logement } from "@/types";
 
-export default async function PageMesBiens() {
+export default async function PageMesBiens({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const langue = locale === "en" ? "en" : "fr";
+
   const supabase = await creerClientServeur();
   const {
     data: { user },
@@ -19,10 +26,10 @@ export default async function PageMesBiens() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-2xl">Mes biens</h1>
-        <Bouton variante="principal" href="/proprietaire/mes-biens/nouveau">
-          <Plus className="h-4 w-4" /> Ajouter un bien
+        <Bouton variante="principal" href={`/${langue}/proprietaire/mes-biens/nouveau`}>
+          <Plus className="h-4 w-4" /> Proposer un bien
         </Bouton>
       </div>
 
@@ -30,7 +37,7 @@ export default async function PageMesBiens() {
         {!logements || logements.length === 0 ? (
           <EtatVide
             titre="Aucun bien publié"
-            message="Ajoutez votre premier logement pour commencer à recevoir des demandes."
+            message="Proposez votre premier logement pour commencer à suivre ses statistiques."
           />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,5 +1,7 @@
 export type Role = "locataire" | "proprietaire" | "admin";
-export type TypeLogement = "appartement" | "studio" | "maison" | "chambre";
+export type TypeLogement = "appartement" | "studio" | "maison" | "villa" | "chambre";
+export type ModeLocation = "habitation" | "meuble";
+export type StatutLogement = "libre" | "occupe" | "en_reparation";
 export type StatutContrat = "en_attente" | "actif" | "resilie";
 export type StatutIncident = "signale" | "pris_en_charge" | "resolu";
 export type StatutLitige = "ouvert" | "en_cours" | "resolu";
@@ -33,6 +35,8 @@ export interface Logement {
   nombre_pieces: number;
   surface: number;
   disponible: boolean;
+  statut?: StatutLogement;
+  mode_location?: ModeLocation;
   video_url: string | null;
   whatsapp: string | null;
   created_at: string;

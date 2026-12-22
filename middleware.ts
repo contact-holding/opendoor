@@ -6,7 +6,6 @@ const languesSupportees = ["fr", "en"];
 const langueParDefaut = "fr";
 
 const reglesParEspace: { prefixe: string; rolesAutorises: string[] }[] = [
-  { prefixe: "/locataire", rolesAutorises: ["locataire"] },
   { prefixe: "/proprietaire", rolesAutorises: ["proprietaire"] },
   { prefixe: "/admin", rolesAutorises: ["admin"] },
 ];
@@ -68,6 +67,11 @@ export async function middleware(requete: NextRequest) {
     cheminSansLangue.startsWith(regle.prefixe)
   );
 
+  // L'espace chercheur de logement (/locataire) a été retiré : redirection vers l'accueil
+  if (cheminSansLangue.startsWith("/locataire")) {
+    return redirigerAvecCookies(new URL(`/${langueActive}`, requete.url), reponse);
+  }
+
   // 1. Espace privé sans connexion -> redirection vers la page de connexion
   if (regleEspace && !user) {
     const urlConnexion = new URL(`/${langueActive}/connexion`, requete.url);
@@ -85,7 +89,7 @@ export async function middleware(requete: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    const roleUtilisateur = profil?.role ?? "locataire";
+    const roleUtilisateur = profil?.role ?? "proprietaire";
 
     // Si l'utilisateur est déjà connecté et va sur /connexion ou /inscription -> vers son tableau de bord
     if (estPageConnexionOuInscription) {

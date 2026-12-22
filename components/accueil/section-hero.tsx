@@ -1,12 +1,49 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import BarreRecherche from "@/components/accueil/barre-recherche";
 import { ShieldCheck, MessageCircle, Home } from "lucide-react";
 import TexteDefilant from "@/components/accueil/texte-defilant";
+import { logementsDemo } from "@/lib/donnees-demo";
+import { creerClientNavigateur } from "@/lib/supabase/client";
 
 export default function SectionHero() {
   const [decalageScroll, setDecalageScroll] = useState(0);
+
+  // Nombre initial de villes distinctes issues des annonces disponibles
+  const villesInitiales = useMemo(() => {
+    const ensemble = new Set(
+      logementsDemo
+        .map((l) => l.ville?.trim().toLowerCase())
+        .filter(Boolean) as string[]
+    );
+    return ensemble;
+  }, []);
+
+  const [nbVillesCouvertes, setNbVillesCouvertes] = useState(villesInitiales.size);
+
+  useEffect(() => {
+    // Complète dynamiquement avec les villes des biens publiés en base de données
+    const supabase = creerClientNavigateur();
+
+    async function compterVilles() {
+      const { data } = await supabase
+        .from("logements")
+        .select("ville")
+        .eq("disponible", true);
+
+      if (!data || data.length === 0) return;
+
+      const toutesVilles = new Set(villesInitiales);
+      data.forEach((ligne: { ville: string | null }) => {
+        const nom = ligne.ville?.trim().toLowerCase();
+        if (nom) toutesVilles.add(nom);
+      });
+      setNbVillesCouvertes(toutesVilles.size);
+    }
+
+    compterVilles();
+  }, [villesInitiales]);
 
   useEffect(() => {
     // Respecte la préférence système de réduction des animations
@@ -70,7 +107,8 @@ export default function SectionHero() {
             <ShieldCheck className="h-4 w-4" /> Propriétaires vérifiés
           </span>
           <span className="flex items-center gap-2">
-            <Home className="h-4 w-4" /> 3 villes couvertes
+            <Home className="h-4 w-4" /> {nbVillesCouvertes}{" "}
+            {nbVillesCouvertes > 1 ? "villes couvertes" : "ville couverte"}
           </span>
           <span className="flex items-center gap-2">
             <MessageCircle className="h-4 w-4" /> Contact direct WhatsApp

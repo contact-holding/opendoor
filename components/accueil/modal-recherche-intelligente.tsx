@@ -12,6 +12,7 @@ import {
   Sparkles,
   ArrowUpRight,
   RotateCcw,
+  ChevronDown,
 } from "lucide-react";
 import { logementsDemo } from "@/lib/donnees-demo";
 
@@ -23,6 +24,8 @@ const TYPES_BIENS = [
   { id: "appartement", label: "Appartement" },
   { id: "chambre", label: "Chambre" },
 ];
+
+type MenuOuvert = "type" | "ville" | "secteur" | null;
 
 export default function ModalRechercheIntelligente({
   ouvert,
@@ -38,8 +41,10 @@ export default function ModalRechercheIntelligente({
   const [typeChoisi, setTypeChoisi] = useState("tous");
   const [villeChoisie, setVilleChoisie] = useState("toutes");
   const [secteurChoisi, setSecteurChoisi] = useState("tous");
+  const [menuActif, setMenuActif] = useState<MenuOuvert>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const zoneFiltresRef = useRef<HTMLDivElement>(null);
   const [monte, setMonte] = useState(false);
 
   useEffect(() => {
@@ -54,7 +59,13 @@ export default function ModalRechercheIntelligente({
 
     const timer = setTimeout(() => inputRef.current?.focus(), 60);
     const gererTouche = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onFermer();
+      if (e.key === "Escape") {
+        if (menuActif) {
+          setMenuActif(null);
+        } else {
+          onFermer();
+        }
+      }
     };
     window.addEventListener("keydown", gererTouche);
     return () => {
@@ -62,7 +73,22 @@ export default function ModalRechercheIntelligente({
       clearTimeout(timer);
       window.removeEventListener("keydown", gererTouche);
     };
-  }, [ouvert, onFermer]);
+  }, [ouvert, onFermer, menuActif]);
+
+  // Ferme le menu déroulant si on clique ailleurs dans la modale
+  useEffect(() => {
+    if (!menuActif) return;
+    const gererClicExterne = (e: MouseEvent) => {
+      if (
+        zoneFiltresRef.current &&
+        !zoneFiltresRef.current.contains(e.target as Node)
+      ) {
+        setMenuActif(null);
+      }
+    };
+    document.addEventListener("mousedown", gererClicExterne);
+    return () => document.removeEventListener("mousedown", gererClicExterne);
+  }, [menuActif]);
 
   // Liste unique des villes disponibles
   const villes = useMemo(() => {
@@ -105,16 +131,19 @@ export default function ModalRechercheIntelligente({
         .join(" ")
         .toLowerCase();
 
-      // Chaque mot tapé doit correspondre quelque part dans le bien
       return q.split(/\s+/).every((mot) => texteRecherche.includes(mot));
     });
   }, [requete, typeChoisi, villeChoisie, secteurChoisi]);
+
+  const labelTypeActif =
+    TYPES_BIENS.find((t) => t.id === typeChoisi)?.label ?? "Tous les biens";
 
   function reinitialiser() {
     setRequete("");
     setTypeChoisi("tous");
     setVilleChoisie("toutes");
     setSecteurChoisi("tous");
+    setMenuActif(null);
     inputRef.current?.focus();
   }
 
@@ -165,144 +194,264 @@ export default function ModalRechercheIntelligente({
           </button>
         </div>
 
-        {/* Filtres rapides : Type, Ville, Secteur */}
-        <div className="space-y-3 border-b border-ligne bg-fond px-5 py-4">
-          {/* Types de biens */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-argile/75">
-              <Home className="h-3.5 w-3.5" /> Type
-            </span>
-            {TYPES_BIENS.map((t) => {
-              const actif = typeChoisi === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTypeChoisi(t.id)}
-                  className={
-                    "group relative overflow-hidden rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
-                    (actif
-                      ? "scale-[1.05] bg-argile text-fond shadow-[0_6px_18px_rgba(97,24,165,0.35)]"
-                      : "bg-sable/80 text-encre/80 hover:-translate-y-0.5 hover:text-fond hover:shadow-[0_4px_12px_rgba(97,24,165,0.2)]")
-                  }
-                >
-                  {!actif && (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 -translate-x-full bg-argile transition-transform duration-300 ease-out group-hover:translate-x-0"
-                    />
-                  )}
-                  <span className="relative z-10">{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Villes */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#7C3AED]/80">
-              <MapPin className="h-3.5 w-3.5" /> Ville
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setVilleChoisie("toutes");
-                setSecteurChoisi("tous");
-              }}
-              className={
-                "group relative overflow-hidden rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
-                (villeChoisie === "toutes"
-                  ? "scale-[1.05] bg-[#7C3AED] text-fond shadow-[0_6px_18px_rgba(124,58,237,0.35)]"
-                  : "bg-sable/80 text-encre/80 hover:-translate-y-0.5 hover:text-fond hover:shadow-[0_4px_12px_rgba(124,58,237,0.2)]")
-              }
-            >
-              {villeChoisie !== "toutes" && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -translate-x-full bg-[#7C3AED] transition-transform duration-300 ease-out group-hover:translate-x-0"
-                />
-              )}
-              <span className="relative z-10">Toutes</span>
-            </button>
-            {villes.map((v) => {
-              const actif = villeChoisie === v;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => {
-                    setVilleChoisie(v);
-                    setSecteurChoisi("tous");
-                  }}
-                  className={
-                    "group relative overflow-hidden rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
-                    (actif
-                      ? "scale-[1.05] bg-[#7C3AED] text-fond shadow-[0_6px_18px_rgba(124,58,237,0.35)]"
-                      : "bg-sable/80 text-encre/80 hover:-translate-y-0.5 hover:text-fond hover:shadow-[0_4px_12px_rgba(124,58,237,0.2)]")
-                  }
-                >
-                  {!actif && (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 -translate-x-full bg-[#7C3AED] transition-transform duration-300 ease-out group-hover:translate-x-0"
-                    />
-                  )}
-                  <span className="relative z-10">{v}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Secteurs (quartiers) */}
-          {secteurs.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-argile-fonce/80">
-                <Sparkles className="h-3.5 w-3.5" /> Secteur
-              </span>
+        {/* 3 menus déroulants séparés : Type, Ville, Secteur (mêmes boutons & animations à l'intérieur) */}
+        <div
+          ref={zoneFiltresRef}
+          className="relative z-20 border-b border-ligne bg-fond px-5 py-3.5"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Menu déroulant Type */}
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setSecteurChoisi("tous")}
+                onClick={() =>
+                  setMenuActif(menuActif === "type" ? null : "type")
+                }
+                aria-expanded={menuActif === "type"}
                 className={
-                  "group relative overflow-hidden rounded-full px-3 py-1 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
-                  (secteurChoisi === "tous"
-                    ? "scale-[1.05] bg-argile-fonce text-fond shadow-[0_6px_18px_rgba(76,19,133,0.35)]"
-                    : "border border-[#D8C7F0] bg-fond text-encre/75 hover:-translate-y-0.5 hover:border-argile-fonce hover:text-fond hover:shadow-[0_4px_12px_rgba(76,19,133,0.2)]")
+                  "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-300 active:scale-95 " +
+                  (menuActif === "type" || typeChoisi !== "tous"
+                    ? "border-argile/40 bg-sable text-argile shadow-sm"
+                    : "border-ligne bg-sable/50 text-encre/80 hover:border-argile/40 hover:bg-sable hover:text-argile")
                 }
               >
-                {secteurChoisi !== "tous" && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
-                  />
-                )}
-                <span className="relative z-10">Tous</span>
+                <Home className="h-3.5 w-3.5 text-argile" />
+                <span>
+                  Type :{" "}
+                  <strong className="font-bold">{labelTypeActif}</strong>
+                </span>
+                <ChevronDown
+                  className={
+                    "h-3.5 w-3.5 transition-transform duration-300 " +
+                    (menuActif === "type" ? "rotate-180" : "")
+                  }
+                />
               </button>
-              {secteurs.map((s) => {
-                const actif = secteurChoisi === s;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSecteurChoisi(s)}
-                    className={
-                      "group relative overflow-hidden rounded-full px-3 py-1 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
-                      (actif
-                        ? "scale-[1.05] bg-argile-fonce text-fond shadow-[0_6px_18px_rgba(76,19,133,0.35)]"
-                        : "border border-[#D8C7F0] bg-fond text-encre/75 hover:-translate-y-0.5 hover:border-argile-fonce hover:text-fond hover:shadow-[0_4px_12px_rgba(76,19,133,0.2)]")
-                    }
-                  >
-                    {!actif && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
-                      />
-                    )}
-                    <span className="relative z-10">{s}</span>
-                  </button>
-                );
-              })}
+
+              {menuActif === "type" && (
+                <div className="animate-modale absolute left-0 top-full z-30 mt-2 w-72 rounded-2xl border border-[#D8C7F0] bg-fond p-3 shadow-[0_18px_45px_rgba(30,27,46,0.16)] sm:w-80">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {TYPES_BIENS.map((t) => {
+                      const actif = typeChoisi === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setTypeChoisi(t.id);
+                            setMenuActif(null);
+                          }}
+                          className={
+                            "group relative overflow-hidden rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
+                            (actif
+                              ? "scale-[1.05] bg-argile text-fond shadow-[0_6px_18px_rgba(97,24,165,0.35)]"
+                              : "bg-sable/80 text-encre/80 hover:-translate-y-0.5 hover:text-fond hover:shadow-[0_4px_12px_rgba(97,24,165,0.2)]")
+                          }
+                        >
+                          {!actif && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 -translate-x-full bg-argile transition-transform duration-300 ease-out group-hover:translate-x-0"
+                            />
+                          )}
+                          <span className="relative z-10">{t.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+
+            {/* Menu déroulant Ville */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() =>
+                  setMenuActif(menuActif === "ville" ? null : "ville")
+                }
+                aria-expanded={menuActif === "ville"}
+                className={
+                  "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-300 active:scale-95 " +
+                  (menuActif === "ville" || villeChoisie !== "toutes"
+                    ? "border-[#7C3AED]/40 bg-sable text-[#7C3AED] shadow-sm"
+                    : "border-ligne bg-sable/50 text-encre/80 hover:border-[#7C3AED]/40 hover:bg-sable hover:text-[#7C3AED]")
+                }
+              >
+                <MapPin className="h-3.5 w-3.5 text-[#7C3AED]" />
+                <span>
+                  Ville :{" "}
+                  <strong className="font-bold">
+                    {villeChoisie === "toutes" ? "Toutes" : villeChoisie}
+                  </strong>
+                </span>
+                <ChevronDown
+                  className={
+                    "h-3.5 w-3.5 transition-transform duration-300 " +
+                    (menuActif === "ville" ? "rotate-180" : "")
+                  }
+                />
+              </button>
+
+              {menuActif === "ville" && (
+                <div className="animate-modale absolute left-0 top-full z-30 mt-2 w-64 rounded-2xl border border-[#D8C7F0] bg-fond p-3 shadow-[0_18px_45px_rgba(30,27,46,0.16)] sm:w-72">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVilleChoisie("toutes");
+                        setSecteurChoisi("tous");
+                        setMenuActif(null);
+                      }}
+                      className={
+                        "group relative overflow-hidden rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
+                        (villeChoisie === "toutes"
+                          ? "scale-[1.05] bg-[#7C3AED] text-fond shadow-[0_6px_18px_rgba(124,58,237,0.35)]"
+                          : "bg-sable/80 text-encre/80 hover:-translate-y-0.5 hover:text-fond hover:shadow-[0_4px_12px_rgba(124,58,237,0.2)]")
+                      }
+                    >
+                      {villeChoisie !== "toutes" && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 -translate-x-full bg-[#7C3AED] transition-transform duration-300 ease-out group-hover:translate-x-0"
+                        />
+                      )}
+                      <span className="relative z-10">Toutes</span>
+                    </button>
+                    {villes.map((v) => {
+                      const actif = villeChoisie === v;
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => {
+                            setVilleChoisie(v);
+                            setSecteurChoisi("tous");
+                            setMenuActif(null);
+                          }}
+                          className={
+                            "group relative overflow-hidden rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
+                            (actif
+                              ? "scale-[1.05] bg-[#7C3AED] text-fond shadow-[0_6px_18px_rgba(124,58,237,0.35)]"
+                              : "bg-sable/80 text-encre/80 hover:-translate-y-0.5 hover:text-fond hover:shadow-[0_4px_12px_rgba(124,58,237,0.2)]")
+                          }
+                        >
+                          {!actif && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 -translate-x-full bg-[#7C3AED] transition-transform duration-300 ease-out group-hover:translate-x-0"
+                            />
+                          )}
+                          <span className="relative z-10">{v}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Menu déroulant Secteur */}
+            {secteurs.length > 0 && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMenuActif(menuActif === "secteur" ? null : "secteur")
+                  }
+                  aria-expanded={menuActif === "secteur"}
+                  className={
+                    "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-300 active:scale-95 " +
+                    (menuActif === "secteur" || secteurChoisi !== "tous"
+                      ? "border-argile-fonce/40 bg-sable text-argile-fonce shadow-sm"
+                      : "border-ligne bg-sable/50 text-encre/80 hover:border-argile-fonce/40 hover:bg-sable hover:text-argile-fonce")
+                  }
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-argile-fonce" />
+                  <span>
+                    Secteur :{" "}
+                    <strong className="font-bold">
+                      {secteurChoisi === "tous" ? "Tous" : secteurChoisi}
+                    </strong>
+                  </span>
+                  <ChevronDown
+                    className={
+                      "h-3.5 w-3.5 transition-transform duration-300 " +
+                      (menuActif === "secteur" ? "rotate-180" : "")
+                    }
+                  />
+                </button>
+
+                {menuActif === "secteur" && (
+                  <div className="animate-modale absolute left-0 top-full z-30 mt-2 w-72 rounded-2xl border border-[#D8C7F0] bg-fond p-3 shadow-[0_18px_45px_rgba(30,27,46,0.16)] sm:w-80">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSecteurChoisi("tous");
+                          setMenuActif(null);
+                        }}
+                        className={
+                          "group relative overflow-hidden rounded-full px-3 py-1 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
+                          (secteurChoisi === "tous"
+                            ? "scale-[1.05] bg-argile-fonce text-fond shadow-[0_6px_18px_rgba(76,19,133,0.35)]"
+                            : "border border-[#D8C7F0] bg-fond text-encre/75 hover:-translate-y-0.5 hover:border-argile-fonce hover:text-fond hover:shadow-[0_4px_12px_rgba(76,19,133,0.2)]")
+                        }
+                      >
+                        {secteurChoisi !== "tous" && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
+                          />
+                        )}
+                        <span className="relative z-10">Tous</span>
+                      </button>
+                      {secteurs.map((s) => {
+                        const actif = secteurChoisi === s;
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => {
+                              setSecteurChoisi(s);
+                              setMenuActif(null);
+                            }}
+                            className={
+                              "group relative overflow-hidden rounded-full px-3 py-1 text-xs font-medium transition-all duration-300 ease-out active:scale-90 " +
+                              (actif
+                                ? "scale-[1.05] bg-argile-fonce text-fond shadow-[0_6px_18px_rgba(76,19,133,0.35)]"
+                                : "border border-[#D8C7F0] bg-fond text-encre/75 hover:-translate-y-0.5 hover:border-argile-fonce hover:text-fond hover:shadow-[0_4px_12px_rgba(76,19,133,0.2)]")
+                            }
+                          >
+                            {!actif && (
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
+                              />
+                            )}
+                            <span className="relative z-10">{s}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(requete ||
+              typeChoisi !== "tous" ||
+              villeChoisie !== "toutes" ||
+              secteurChoisi !== "tous") && (
+              <button
+                type="button"
+                onClick={reinitialiser}
+                className="ml-auto inline-flex items-center gap-1 rounded-full bg-sable px-3 py-1.5 text-xs font-semibold text-argile transition-transform hover:scale-105"
+              >
+                <RotateCcw className="h-3 w-3" /> Réinitialiser
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Résultats en temps réel */}
@@ -312,18 +461,6 @@ export default function ModalRechercheIntelligente({
               {resultats.length}{" "}
               {resultats.length > 1 ? "logements trouvés" : "logement trouvé"}
             </span>
-            {(requete ||
-              typeChoisi !== "tous" ||
-              villeChoisie !== "toutes" ||
-              secteurChoisi !== "tous") && (
-              <button
-                type="button"
-                onClick={reinitialiser}
-                className="inline-flex items-center gap-1 font-medium text-argile transition-transform hover:scale-105 hover:underline"
-              >
-                <RotateCcw className="h-3 w-3" /> Réinitialiser
-              </button>
-            )}
           </div>
 
           {resultats.length === 0 ? (
@@ -392,4 +529,3 @@ export default function ModalRechercheIntelligente({
     document.body
   );
 }
-

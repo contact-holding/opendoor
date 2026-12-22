@@ -3,55 +3,28 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Playfair_Display } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import {
-  Home,
   Building2,
-  Check,
   Eye,
   EyeOff,
   MailCheck,
   Sparkles,
-  Lock,
 } from "lucide-react";
 import ChampTexte from "@/components/ui/champ-texte";
 import { creerClientNavigateur } from "@/lib/supabase/client";
-import type { Role } from "@/types";
 
-const playfair = Playfair_Display({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
 });
-
-const choix: {
-  role: Extract<Role, "locataire" | "proprietaire">;
-  icone: typeof Home;
-  titre: string;
-  description: string;
-}[] = [
-  {
-    role: "locataire",
-    icone: Home,
-    titre: "Chercheur de logement",
-    description: "Trouver, visiter ou louer un bien",
-  },
-  {
-    role: "proprietaire",
-    icone: Building2,
-    titre: "Publieur de bien",
-    description: "Mettre mes logements en location ou vente",
-  },
-];
 
 export default function PageInscription() {
   const router = useRouter();
   const params = useParams();
   const locale = params?.locale === "en" ? "en" : "fr";
 
-  // Aucun rôle présélectionné au départ : l'utilisateur doit d'abord choisir son profil
-  const [roleChoisi, setRoleChoisi] = useState<
-    Extract<Role, "locataire" | "proprietaire"> | null
-  >(null);
+  const roleChoisi = "proprietaire" as const;
   const [afficherMotDePasse, setAfficherMotDePasse] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -67,18 +40,11 @@ export default function PageInscription() {
   });
 
   async function gererInscriptionGoogle() {
-    if (!roleChoisi) {
-      setErreur("Veuillez d'abord choisir si vous êtes chercheur de logement ou publieur de bien.");
-      return;
-    }
-
     setErreur(null);
     setEnCoursGoogle(true);
 
     try {
       const supabase = creerClientNavigateur();
-      // On mémorise le rôle choisi avant la redirection Google, puis on revient directement
-      // sur la page de finalisation (compatible PKCE et hash sans paramètre bloquant)
       sessionStorage.setItem("opendoor_role_oauth", roleChoisi);
       document.cookie = `opendoor_role_oauth=${roleChoisi}; path=/; max-age=600; SameSite=Lax`;
 
@@ -103,12 +69,6 @@ export default function PageInscription() {
 
   async function gererInscription(e: React.FormEvent) {
     e.preventDefault();
-
-    if (!roleChoisi) {
-      setErreur("Veuillez d'abord sélectionner votre type de compte ci-dessus.");
-      return;
-    }
-
     setErreur(null);
     setEnCours(true);
 
@@ -136,17 +96,12 @@ export default function PageInscription() {
         return;
       }
 
-      // Si la confirmation email est activée dans Supabase, la session est nulle
       if (!data.session) {
         setEmailEnvoye(true);
         return;
       }
 
-      router.push(
-        roleChoisi === "proprietaire"
-          ? `/${locale}/proprietaire/tableau-de-bord`
-          : `/${locale}/locataire/tableau-de-bord`
-      );
+      router.push(`/${locale}/proprietaire/tableau-de-bord`);
     } catch {
       setErreur("Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.");
       setEnCours(false);
@@ -155,14 +110,14 @@ export default function PageInscription() {
 
   if (emailEnvoye) {
     return (
-      <div className="animate-entree py-6 text-center">
+      <div className={jakarta.className + " animate-entree py-6 text-center"}>
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sable text-argile shadow-sm">
           <MailCheck className="h-8 w-8" />
         </div>
-        <h1 className={playfair.className + " mt-5 text-2xl font-semibold text-encre"}>
+        <h1 className="mt-5 text-2xl font-bold tracking-tight text-encre">
           Vérifiez votre boîte email
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-encre/70">
+        <p className="mt-2 text-sm leading-relaxed text-encre/75">
           Un lien de confirmation vient d&apos;être envoyé à{" "}
           <span className="font-semibold text-encre">{champs.email}</span>.
           Cliquez dessus pour activer votre compte.
@@ -178,121 +133,41 @@ export default function PageInscription() {
   }
 
   return (
-    <div className="animate-entree">
+    <div className={jakarta.className + " animate-entree"}>
       <div className="inline-flex items-center gap-1.5 rounded-full bg-sable px-3 py-1 text-xs font-semibold text-argile">
         <Sparkles className="h-3.5 w-3.5" />
-        Inscription rapide
+        Espace Propriétaire
       </div>
 
-      <h1 className={playfair.className + " mt-3 text-3xl font-semibold tracking-tight text-encre"}>
-        Créez votre compte
+      <h1 className="mt-3 text-2xl font-bold tracking-tight text-encre sm:text-3xl">
+        Créez votre compte propriétaire
       </h1>
-      <p className="mt-1.5 text-sm text-encre/65">
-        Choisissez d&apos;abord votre profil, puis inscrivez-vous avec Google ou par email.
+      <p className="mt-1.5 flex items-center gap-2 text-sm leading-relaxed text-encre/75">
+        <Building2 className="h-4 w-4 shrink-0 text-argile" />
+        Publiez vos logements et gérez vos biens avec Google ou par email.
       </p>
 
-      {/* Étape 1 : Choix obligatoire du rôle */}
-      <div className="mt-6">
-        <p className="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-encre/70">
-          <span>1. Je souhaite m&apos;inscrire en tant que</span>
-          {!roleChoisi && (
-            <span className="rounded-full bg-sable px-2.5 py-0.5 text-[11px] font-medium normal-case text-argile">
-              Choix requis
-            </span>
-          )}
-        </p>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          {choix.map((option) => {
-            const actif = roleChoisi === option.role;
-            const Icone = option.icone;
-            return (
-              <button
-                key={option.role}
-                type="button"
-                onClick={() => {
-                  setRoleChoisi(option.role);
-                  setErreur(null);
-                }}
-                className={
-                  "group relative flex flex-col rounded-2xl border p-4 text-left transition-all duration-300 ease-out active:scale-[0.98] " +
-                  (actif
-                    ? "border-argile bg-sable/60 shadow-[0_10px_28px_rgba(97,24,165,0.16)] -translate-y-0.5"
-                    : "border-[#E5D9F5] bg-fond hover:-translate-y-0.5 hover:border-argile/50 hover:bg-sable/30 hover:shadow-sm")
-                }
-              >
-                <div className="flex items-center justify-between">
-                  <div
-                    className={
-                      "flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300 " +
-                      (actif
-                        ? "bg-argile text-fond scale-105 shadow-sm"
-                        : "bg-sable text-argile group-hover:scale-105")
-                    }
-                  >
-                    <Icone className="h-5 w-5" />
-                  </div>
-
-                  <span
-                    className={
-                      "flex h-6 w-6 items-center justify-center rounded-full border transition-all duration-300 " +
-                      (actif
-                        ? "scale-100 border-argile bg-argile text-fond"
-                        : "scale-90 border-ligne bg-transparent text-transparent")
-                    }
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-
-                <p className="mt-3 text-sm font-semibold text-encre">
-                  {option.titre}
-                </p>
-                <p className="mt-0.5 text-xs text-encre/60">
-                  {option.description}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Étape 2 : Continuer avec Google (activé uniquement après choix du rôle) */}
+      {/* Continuer avec Google */}
       <div className="mt-6">
         <button
           type="button"
           onClick={gererInscriptionGoogle}
-          disabled={!roleChoisi || enCoursGoogle}
-          className={
-            "group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-full border px-6 py-3.5 text-sm font-semibold transition-all duration-300 " +
-            (roleChoisi
-              ? "border-[#D8C7F0] bg-fond text-encre shadow-sm hover:-translate-y-0.5 hover:border-argile hover:shadow-[0_10px_24px_rgba(97,24,165,0.14)] active:scale-[0.98]"
-              : "cursor-not-allowed border-ligne bg-sable/40 text-encre/40")
-          }
+          disabled={enCoursGoogle}
+          className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-full border border-[#D8C7F0] bg-fond px-6 py-3.5 text-sm font-semibold text-encre shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-argile hover:shadow-[0_10px_24px_rgba(97,24,165,0.14)] active:scale-[0.98] disabled:opacity-50"
         >
-          {roleChoisi && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -translate-x-full bg-sable/60 transition-transform duration-300 ease-out group-hover:translate-x-0"
-            />
-          )}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-sable/60 transition-transform duration-300 ease-out group-hover:translate-x-0"
+          />
           <span className="relative z-10 flex items-center gap-2.5">
-            {!roleChoisi ? (
-              <Lock className="h-4 w-4 text-encre/40" />
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-4 w-4">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.26 1.06-3.71 1.06-2.86 0-5.29-1.93-6.15-4.53H2.18v2.85A11 11 0 0 0 12 23z" />
-                <path fill="#FBBC05" d="M5.85 14.1a6.6 6.6 0 0 1 0-4.2V7.05H2.18a11 11 0 0 0 0 9.9l3.67-2.85z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1a11 11 0 0 0-9.82 6.05l3.67 2.85C6.71 7.3 9.14 5.38 12 5.38z" />
-              </svg>
-            )}
+            <svg viewBox="0 0 24 24" className="h-4 w-4">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.26 1.06-3.71 1.06-2.86 0-5.29-1.93-6.15-4.53H2.18v2.85A11 11 0 0 0 12 23z" />
+              <path fill="#FBBC05" d="M5.85 14.1a6.6 6.6 0 0 1 0-4.2V7.05H2.18a11 11 0 0 0 0 9.9l3.67-2.85z" />
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1a11 11 0 0 0-9.82 6.05l3.67 2.85C6.71 7.3 9.14 5.38 12 5.38z" />
+            </svg>
             <span>
-              {enCoursGoogle
-                ? "Redirection vers Google…"
-                : roleChoisi
-                  ? "Continuer avec Google"
-                  : "Choisissez un profil pour activer Google"}
+              {enCoursGoogle ? "Redirection vers Google…" : "Continuer avec Google"}
             </span>
           </span>
         </button>
@@ -370,12 +245,12 @@ export default function PageInscription() {
 
         <button
           type="submit"
-          disabled={enCours || !roleChoisi}
-          className="group relative flex w-full items-center justify-center overflow-hidden rounded-full bg-argile px-6 py-3.5 text-sm font-semibold text-fond shadow-[0_10px_24px_rgba(97,24,165,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
+          disabled={enCours}
+          className="group relative flex w-full items-center justify-center overflow-hidden rounded-full bg-argile-clair px-6 py-3.5 text-sm font-semibold text-fond shadow-[0_10px_24px_rgba(139,92,246,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-encre transition-transform duration-300 ease-out group-hover:translate-x-0"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-argile-fonce transition-transform duration-300 ease-out group-hover:translate-x-0"
           />
           <span className="relative z-10">
             {enCours ? "Création du compte…" : "Créer mon compte"}

@@ -5,11 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   LayoutDashboard,
-  FileText,
-  History,
-  Wrench,
   Home,
-  FileSignature,
   Users,
   Scale,
   LogOut,
@@ -22,17 +18,9 @@ import { creerClientNavigateur } from "@/lib/supabase/client";
 import { libelleRole } from "@/lib/utils";
 
 const liensParEspace = {
-  locataire: [
-    { label: "Tableau de bord", href: "/locataire/tableau-de-bord", icone: LayoutDashboard },
-    { label: "Mes documents", href: "/locataire/mes-documents", icone: FileText },
-    { label: "Historique", href: "/locataire/historique", icone: History },
-    { label: "Mes incidents", href: "/locataire/mes-incidents", icone: Wrench },
-  ],
   proprietaire: [
     { label: "Tableau de bord", href: "/proprietaire/tableau-de-bord", icone: LayoutDashboard },
     { label: "Mes biens", href: "/proprietaire/mes-biens", icone: Home },
-    { label: "Mes contrats", href: "/proprietaire/mes-contrats", icone: FileSignature },
-    { label: "Historique", href: "/proprietaire/historique", icone: History },
   ],
   admin: [
     { label: "Tableau de bord", href: "/admin/tableau-de-bord", icone: LayoutDashboard },
@@ -45,7 +33,7 @@ const liensParEspace = {
 export default function MenuLateral({
   espace,
 }: {
-  espace: "locataire" | "proprietaire" | "admin";
+  espace: "proprietaire" | "admin";
 }) {
   const pathname = usePathname();
   const params = useParams();
@@ -71,11 +59,11 @@ export default function MenuLateral({
             <img
               src="/images/accueil/icone-opendoor.png"
               alt="Open Doors"
-              className="h-10 w-auto"
+              className="h-14 w-auto"
             />
           </Link>
           <span className="rounded-full bg-sable px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-argile">
-            {espace === "proprietaire" ? "Publieur" : espace}
+            {espace === "proprietaire" ? "Proprietaire" : espace}
           </span>
         </div>
 
@@ -103,11 +91,10 @@ export default function MenuLateral({
                 key={lien.href}
                 href={`/${langue}${lien.href}`}
                 onClick={() => setMenuMobileOuvert(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                  actif
-                    ? "bg-argile text-fond shadow-sm"
-                    : "text-encre/75 hover:translate-x-0.5 hover:bg-sable hover:text-argile"
-                }`}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${actif
+                  ? "bg-argile-clair text-fond shadow-sm hover:bg-argile-fonce"
+                  : "text-encre/75 hover:translate-x-0.5 hover:bg-sable hover:text-argile"
+                  }`}
               >
                 <Icone className="h-4 w-4" />
                 {lien.label}
@@ -146,10 +133,10 @@ export default function MenuLateral({
           <img
             src="/images/accueil/icone-opendoor.png"
             alt="Open Doors"
-            className="h-9 w-auto"
+            className="h-12 w-auto"
           />
           <span className="rounded-full bg-sable px-2.5 py-0.5 text-[11px] font-semibold uppercase text-argile">
-            {espace === "proprietaire" ? "Publieur" : espace}
+            {espace === "proprietaire" ? "Proprietaire" : "Administrateur"}
           </span>
         </Link>
 
