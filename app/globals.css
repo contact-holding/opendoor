@@ -5,7 +5,7 @@
   --color-fond: #FFFDFA;
   --color-encre: #25332E;
   --color-argile: #6118A5;
-  --color-argile-clair: #8B5CF6;
+  --color-argile-clair: #8930D9;
   --color-argile-fonce: #4C1385;
   --color-mousse: #4D7862;
   --color-sable: #F4EEE7;
@@ -38,7 +38,7 @@ body {
 }
 
 ::selection {
-  background: rgb(97 24 165 / 0.18);
+  background: rgb(97 24 165 / 0.18)les;
   color: var(--color-encre);
 }
 

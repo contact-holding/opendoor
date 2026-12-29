@@ -17,9 +17,9 @@ export default function Bouton({
   ...props
 }: ButonProps) {
   const styles = {
-    principal: "bg-argile-clair text-fond shadow-[0_8px_18px_rgba(139,92,246,0.28)] hover:-translate-y-0.5 hover:shadow-lg",
-    secondaire: "bg-[#A78BFA] text-fond shadow-sm hover:-translate-y-0.5 hover:shadow-md",
-    fantome: "border border-[#C4B5FD] bg-transparent text-argile hover:border-argile-fonce hover:text-fond",
+    principal: "bg-argile-clair text-fond shadow-[0_8px_18px_rgba(137,48,217,0.26)] hover:-translate-y-0.5 hover:shadow-lg",
+    secondaire: "bg-[#9B4CE6] text-fond shadow-sm hover:-translate-y-0.5 hover:shadow-md",
+    fantome: "border border-[#D8B4FE] bg-transparent text-argile hover:border-argile-fonce hover:text-fond",
   };
 
   // Couleur de remplissage violet foncé qui glisse de gauche à droite au survol
